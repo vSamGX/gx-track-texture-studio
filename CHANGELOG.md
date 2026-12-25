@@ -1,5 +1,9 @@
 # What's new
 
+## 0.0.6
+
+- The eye in the top right corner of the 3D view, or the H key, hides and shows the controls over the view.
+
 ## 0.0.5
 
 - The Ride camera can go slower or faster, from 0.1 to 4 times the normal speed, with the buttons beside Ride or the comma and full stop keys.
