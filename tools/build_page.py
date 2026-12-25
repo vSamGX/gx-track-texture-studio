@@ -9,4 +9,4 @@ page = rd('site', 'index.html')
 for k, v in {'VERSION': ver, 'THEMES': str(len(names)), 'THEME_LIST': html.escape(', '.join(names)), 'NEWS': ''.join(news)}.items():
     if '{{%s}}' % k not in page: sys.exit('site/index.html has no {{%s}}' % k)
     page = page.replace('{{%s}}' % k, v)
-os.makedirs(OUT, exist_ok=True); open(os.path.join(OUT, 'index.html'), 'w', encoding='utf8').write(page); shutil.copytree(os.path.join(R, 'site', 'pics'), os.path.join(OUT, 'pics'), dirs_exist_ok=True); print('page for version', ver, len(names), 'themes')
+os.makedirs(OUT, exist_ok=True); open(os.path.join(OUT, 'index.html'), 'w', encoding='utf8').write(page); [shutil.copytree(os.path.join(R, 'site', d), os.path.join(OUT, d), dirs_exist_ok=True) for d in ('pics', 'demo')]; print('page for version', ver, len(names), 'themes')
