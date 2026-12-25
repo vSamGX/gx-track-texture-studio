@@ -1,5 +1,9 @@
 # What's new
 
+## 0.0.5
+
+- The Ride camera can go slower or faster, from 0.1 to 4 times the normal speed, with the buttons beside Ride or the comma and full stop keys.
+
 ## 0.0.4
 
 - Hold Ctrl and click to select several objects, then move or turn them all at once. It also works without switching on Edit objects first. A click that misses no longer drops the selection while Ctrl is held.

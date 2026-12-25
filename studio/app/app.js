@@ -265,6 +265,9 @@ const inv={x:localStorage.dragInvX!=='0',y:localStorage.dragInvY!=='0'};
 // Where the ride is, kept exactly: the slider rounds to its own steps, which would swallow the tiny move of one frame
 let ridePos=0;
 const rideStep=(t,dt)=>(t+dt/(view.ride.lap||45))%1;
+// how fast the ride goes: 1 is the normal speed. Kept for next time
+const SPEEDS=[.1,.25,.5,.75,1,1.5,2,3,4];let rideSpeed=SPEEDS.includes(+localStorage.rideSpeed)?+localStorage.rideSpeed:1;
+const rideRate=v=>{rideSpeed=v;if(v===1)delete localStorage.rideSpeed;else localStorage.rideSpeed=v;$('#rNow').textContent=v+'×';$('#rSlow').disabled=v===SPEEDS[0];$('#rFast').disabled=v===SPEEDS.at(-1)},rideBy=d=>rideRate(SPEEDS[Math.max(0,Math.min(SPEEDS.length-1,SPEEDS.indexOf(rideSpeed)+d))]);
 const toStart=()=>{stopRide();if(!view.toStart())toast('This track has no starting line to look at.');$('#pos').value=ridePos=0};
 let riding=false;const stopRide=()=>{riding=false;$('#ride').ariaPressed='false'};const keys=new Set;
 function controls(){const cv=$('#cv'),v3=View.v3;let d=null;
@@ -328,7 +331,7 @@ let gizWas='';function gizDraw(){const s=$('#giz'),g=view?.items.length&&!docume
   if(tn)o+=`<circle cx="${f(g.o[0])}" cy="${f(g.o[1])}" r="3.5" fill="#fff" stroke="#000" stroke-opacity=".45"/>`+(giz.ang!==null?`<text x="${f(g.o[0])}" y="${f(g.o[1]-14)}" text-anchor="middle" font-size="16" font-weight="600" fill="#fff" stroke="#000" stroke-width="4" paint-order="stroke">${giz.ang}°</text>`:'');else o+=`<circle cx="${f(g.o[0])}" cy="${f(g.o[1])}" r="10" fill="#fff" fill-opacity="${h==='o'?.45:.08}" stroke="#000" stroke-opacity=".45" stroke-width="5"/><circle cx="${f(g.o[0])}" cy="${f(g.o[1])}" r="10" fill="none" stroke="${h==='o'?'#ffe14a':'#fff'}" stroke-width="2.6"/>`;if(o!==gizWas)s.innerHTML=gizWas=o}
 let last=0;function frame(t){const dt=Math.min(.1,(t-last)/1000);last=t;const v3=View.v3;
   if(keys.size){stopRide();const[s,u,f]=view.basis(),k=dt*(keys.shift?1600:350),m=(a,b)=>(keys.has(a)?k:0)-(keys.has(b)?k:0);let p=v3.add(view.pos,f,m('w','s'));p=v3.add(p,s,m('d','a'));view.pos=v3.add(p,u,m('e','q'));view.dirty=true}
-  if(riding&&view.ride?.length){ridePos=rideStep(ridePos,dt);$('#pos').value=ridePos;view.rideTo(ridePos)}
+  if(riding&&view.ride?.length){ridePos=rideStep(ridePos,dt*rideSpeed);$('#pos').value=ridePos;view.rideTo(ridePos)}
   if($('#anim').ariaPressed==='true'||riding){view.time+=dt;view.part?.step(dt);view.update();view.dirty=true}
   const fl=Math.max(0,(flashEnd-t)/1600);if(fl||view.flash){view.flash=fl*(.5+.5*Math.cos((1-fl)*18));view.dirty=true}
   if(view.dirty&&view.items.length&&!document.hidden){view.dirty=false;view.draw()}gizDraw();requestAnimationFrame(frame)}
@@ -343,7 +346,7 @@ function theme(){const d=document.documentElement.dataset.theme==='dark';$('#the
   $('#course').append(...groups());
   theme();$('#theme').onclick=()=>{const n=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=localStorage.theme=n;theme()};$('#course').onchange=e=>open(e.target.value);$('#q').oninput=list;$('#cat').onchange=list;tog('#inview',list);tog('#onlyEd',list);
   tog('#sTrack',v=>{view.show.track=v;view.dirty=true});tog('#sBg',v=>{view.show.bg=v;view.dirty=true});tog('#anim',()=>{});tog('#objs',objToggle);for(const[k,b]of[['x','#invX'],['y','#invY']]){$(b).ariaPressed=String(inv[k]);tog(b,v=>{inv[k]=v;localStorage['dragInv'+k.toUpperCase()]=v?'1':'0'})}tog('#orig',guard(async v=>{cancelDraft();showOrig=v;ttlDraw();await reswap()}));$('#rFade').oninput=e=>{proj.roadFade=1-e.target.value/100;$('#rFadeO').textContent=e.target.value+'%';applyFades();store(files[0])};for(const[k,i]of[['trackB','bTrack'],['envB','bEnv']]){$('#'+i).oninput=e=>{proj[k]=e.target.value/100;$('#'+i+'O').textContent=e.target.value+'%';applyFades();store(files[0])};$('#'+i).ondblclick=e=>{e.target.value=100;e.target.oninput(e)}}glowWire();$('#saves').onclick=savesDialog;tog('#ride',v=>{riding=v;ridePos=+$('#pos').value%1});$('#pos').oninput=e=>{stopRide();view.rideTo(+e.target.value)};$('#over').onclick=()=>{stopRide();view.overview()};$('#start').onclick=toStart;$('#snap').onclick=()=>snapTrack();
-  loadEds().catch(e=>console.error(e));$('#revAll').onclick=revertAll;ttlControls();$('#set').onclick=guard(()=>settings());HK.hints();tipsNow();controls();for(const e of['dragover','drop'])addEventListener(e,v=>v.preventDefault());requestAnimationFrame(frame);
+  loadEds().catch(e=>console.error(e));$('#revAll').onclick=revertAll;ttlControls();$('#set').onclick=guard(()=>settings());$('#rSlow').onclick=()=>rideBy(-1);$('#rFast').onclick=()=>rideBy(1);$('#rNow').onclick=()=>rideRate(1);rideRate(rideSpeed);HK.hints();tipsNow();controls();for(const e of['dragover','drop'])addEventListener(e,v=>v.preventDefault());requestAnimationFrame(frame);
   const s=await(await api('GET','api/settings')).json();if(!s.found){$('#busy').textContent='Choose your game in Settings to begin.';settings(s.game?'The game is no longer at '+s.game+'. Choose it again.':'')}else{await open(location.hash.slice(1)||'01');camBack();regionNote(s)}
   let down=false;setInterval(async()=>{if(!cur||document.hidden||$('#busy').hidden===false)return;try{await sync();if(down){down=false;toast('Connected again.')}}catch(e){if(!down){down=true;toast('The studio is not responding. Check that its window is still open.')}}},1200)}
  catch(e){console.error(e);$('#busy').hidden=false;$('#busy').textContent=e.message}})();
