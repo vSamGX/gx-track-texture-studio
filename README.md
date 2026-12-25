@@ -1,7 +1,7 @@
 <p align="center"><img src="site/pics/logo.png" width="120" alt="GX Track Texture Studio logo"></p>
 <h1 align="center">GX Track Texture Studio</h1>
 <p align="center">Give F-Zero GX tracks a new look: textures, skies, scenery, roads and light, in a 3D view.</p>
-<p align="center"><a href="https://github.com/unreal1gx/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip"><b>Download for Windows</b></a> · <a href="https://unreal1gx.github.io/gx-track-texture-studio/">Visual guide</a> · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><a href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip"><b>Download for Windows</b></a> · <a href="https://vsamgx.github.io/gx-track-texture-studio/">Visual guide</a> · <a href="CHANGELOG.md">What's new</a></p>
 
 ![The editor with a new theme on Twist Road](site/pics/editor.jpg)
 
@@ -28,7 +28,7 @@ This is an early version and it changes often. It is a fan project, not made or 
 
 You need a 64-bit Windows 10 or 11 PC, a current browser such as Chrome or Edge, and your own F-Zero GX disc image (`.iso`, `.gcm`, `.ciso` or `.gcz`). Only the US version has been tested.
 
-1. [Download the zip](https://github.com/unreal1gx/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip) and unzip all of it.
+1. [Download the zip](https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip) and unzip all of it.
 2. Double-click **Start Track Studio.bat**. If Windows asks, choose *More info*, then *Run anyway*. Keep the black window open.
 3. Choose your game. The Studio only reads it and never changes it.
 
@@ -38,7 +38,7 @@ There is nothing else to install. Everything runs on your own PC. If it doesn't 
 
 - Tracks have been raced in Dolphin with the console's normal memory. Nobody has tried them on a real GameCube yet.
 - The folders the Studio makes while you work (`originals`, `export`, `edits` and others) can hold data from the game. Don't share them. Share the zip instead.
-- Found a problem? [Open an issue](https://github.com/unreal1gx/gx-track-texture-studio/issues) and say which track and which theme. Please don't attach game files.
+- Found a problem? [Open an issue](https://github.com/vSamGX/gx-track-texture-studio/issues) and say which track and which theme. Please don't attach game files.
 
 ## In this repository
 
