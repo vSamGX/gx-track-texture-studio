@@ -132,7 +132,7 @@ def dolphin_test(exe, name):
         except subprocess.TimeoutExpired: raise ValueError('Close the Dolphin window of the last test first, then try again.')
     xml = '<wiidisc version="1"><id game="GFZ"/><options><section name="GX Track Texture Studio"><option name="Test build" default="1"><choice name="On"><patch id="t"/></choice></option></section></options><patch id="t">%s</patch></wiidisc>' % ''.join('<file disc="/%s" external="/files/%s" resize="true" create="true"/>' % (f, f) for f in sorted(files))
     write(P('test', 'test.xml'), xml.encode())
-    mod = {'type': 'dolphin-game-mod-descriptor', 'version': 1, 'base-file': game.replace(os.sep, '/'), 'display-name': name, 'riivolution': {'patches': [{'xml': P('test', 'test.xml').replace(os.sep, '/'), 'root': P('test').replace(os.sep, '/'), 'options': [{'section-name': 'Track Texture Studio', 'option-name': 'Test build', 'choice': 1}]}]}}
+    mod = {'type': 'dolphin-game-mod-descriptor', 'version': 1, 'base-file': game.replace(os.sep, '/'), 'display-name': name, 'riivolution': {'patches': [{'xml': P('test', 'test.xml').replace(os.sep, '/'), 'root': P('test').replace(os.sep, '/'), 'options': [{'section-name': 'GX Track Texture Studio', 'option-name': 'Test build', 'choice': 1}]}]}}
     write(P('test', 'test.json'), json.dumps(mod, indent=1).encode()); test = os.environ.get('DOLPHIN_TEST')  # a user folder, for trying the button without touching your own Dolphin
     p = TESTS['run'] = subprocess.Popen([exe, *(['-u', test] if test else []), '-b', '-C', 'Dolphin.Interface.ConfirmStop=False', '-e', P('test', 'test.json')], cwd=os.path.dirname(exe))
     time.sleep(2.5)

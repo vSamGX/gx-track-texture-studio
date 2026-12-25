@@ -1,5 +1,11 @@
 # What's new
 
+## 0.0.7
+
+- Road styles work on custom tracks. All 19 custom tracks take them on their flat road; before, the Studio did not recognise road made in Manifold.
+- Phantom Road and Slim-line Slits as a road style now look like the real thing: solid 3D blocks float under a see-through surface that flows and slowly changes colour. The new Blocks menu shows both, only the blocks, only the flowing surface, or the flat picture from before. The shape of the road and the way it drives stay the same.
+- Where memory is too tight for the blocks, the road falls back to the flat picture and the page says so.
+
 ## 0.0.6
 
 - The eye in the top right corner of the 3D view, or the H key, hides and shows the controls over the view.

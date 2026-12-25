@@ -16,7 +16,7 @@ h1{font-size:clamp(38px,6vw,52px)}h2{font-size:clamp(32px,4.6vw,44px)}h3{font-si
 p{margin:0;max-width:66ch}
 .band{padding:clamp(32px,5vw,64px) max(5vw,16px)}.in{max-width:1240px;margin:auto;display:grid;gap:24px}
 header .in{gap:14px}header{padding-bottom:22px!important}
-#scene{display:block;width:100%;height:clamp(250px,44vw,520px)}
+.show{display:grid!important;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:22px 44px!important;align-items:center!important}.tv{position:relative;line-height:0}#scene{width:100%;height:auto;aspect-ratio:4/3;background:#000;border-radius:4px;object-fit:cover}#stop{justify-self:start}.pick{display:grid;gap:22px}@media(max-width:820px){.show{grid-template-columns:minmax(0,1fr)}}
 .play{background:var(--band);color:var(--on);padding:18px max(5vw,16px)}
 .play .in{display:flex;flex-wrap:wrap;gap:16px 34px;align-items:end}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}legend{padding:0 0 6px;font-weight:600;font-size:15px}
@@ -40,12 +40,13 @@ a{color:inherit}.get{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:cente
 <header class="band"><div class="in"><h1>Give F-Zero GX tracks a new look</h1>
 <p>GX Track Texture Studio is a free, fan-made tool for Windows. You open a track in 3D, change how it looks, and race it in the game. The road keeps its shape. Everything around it is yours to restyle.</p>
 <p class="get"><a class="dl" href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip">Download for Windows</a> <span>Version {{VERSION}}. You need your own copy of the game. <a href="https://github.com/vSamGX/gx-track-texture-studio">See it on GitHub</a></span></p></div></header>
-<svg id="scene" role="img" aria-label="Drawing of a hover racer on a winding track whose look changes with the buttons below"></svg>
-<section class="play" aria-label="Try the idea"><div class="in">
+<section class="play" aria-label="See it in the game"><div class="in show">
+<div class="tv"><video id="scene" width="800" height="600" poster="demo/city-own.jpg" muted loop playsinline preload="none" aria-label="The Blue Falcon starts a race on Twist Road"></video></div>
+<div class="pick"><h2>One track, sixteen looks</h2>
 <fieldset id="looks"><legend>Whole theme</legend></fieldset>
 <fieldset id="roads"><legend>Road style</legend></fieldset>
-<div><label for="amount">Scenery amount</label><input id="amount" type="range" min="0" max="100" value="80"></div>
-<p class="small">A drawing to show the idea, not a picture from the game or the tool. The Studio does this with the real tracks.</p></div></section>
+<button id="stop" type="button">Pause</button>
+<p class="small">Recorded in F-Zero GX, running in Dolphin. Every clip is the start of Twist Road, restyled in the Studio and exported to the game.</p></div></div></section>
 
 <section class="band"><div class="in"><h2>Tracks with new themes</h2><div class="pics"><figure><a href="pics/thunderhead.jpg"><img src="pics/thunderhead.jpg" width="1280" height="731" loading="lazy" alt="Thunderhead on Half Pipe"></a><figcaption>Thunderhead on Half Pipe</figcaption></figure><figure><a href="pics/white-land.jpg"><img src="pics/white-land.jpg" width="1280" height="731" loading="lazy" alt="White Land on Undulation"></a><figcaption>White Land on Undulation</figcaption></figure><figure><a href="pics/bowser-castle.jpg"><img src="pics/bowser-castle.jpg" width="1280" height="731" loading="lazy" alt="Bowser Castle 3 on Sonic Oval"></a><figcaption>Bowser Castle 3 on Sonic Oval</figcaption></figure><figure><a href="pics/mute-city-8.jpg"><img src="pics/mute-city-8.jpg" width="1280" height="731" loading="lazy" alt="Mute City 8 on Twist Road"></a><figcaption>Mute City 8 on Twist Road</figcaption></figure><figure><a href="pics/rainbow-road.jpg"><img src="pics/rainbow-road.jpg" width="1280" height="731" loading="lazy" alt="Rainbow Road X on Meteor Stream"></a><figcaption>Rainbow Road X on Meteor Stream</figcaption></figure><figure><a href="pics/big-blue-8.jpg"><img src="pics/big-blue-8.jpg" width="1280" height="731" loading="lazy" alt="Big Blue 8 on Drift Highway"></a><figcaption>Big Blue 8 on Drift Highway</figcaption></figure></div><p class="small">All {{THEMES}} themes: {{THEME_LIST}}.</p></div></section>
 
@@ -66,7 +67,7 @@ a{color:inherit}.get{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:cente
 <p>A meter shows this while you work. Borrowed scenery is thinned out to fit, and large 3D models are simplified: one test model went from 2,000,000 triangles to about 1,200. If a track is still too big, the Studio tells you.</p></div></section>
 
 <section class="band dark"><div class="in"><h2>What it can’t do</h2><div class="two"><div><h3>Outside its job</h3><ul class="no"><li>Change the shape of a road, its jumps or its walls. To build a new track, use Manifold and import the result.</li><li>Change machines, pilots, music or the way the game drives.</li><li>Make imported models solid or animated. They are scenery, and racers pass through them.</li></ul></div>
-<div><h3>Limits to know</h3><ul class="no"><li>It needs your own copy of the game. The download contains no game files.</li><li>Finished tracks are made for the US version.</li><li>Road styles don’t work everywhere. Pipes and a few of the largest tracks keep their own road.</li></ul></div></div></div></section>
+<div><h3>Limits to know</h3><ul class="no"><li>It needs your own copy of the game. The download contains no game files.</li><li>Finished tracks are made for the US version.</li><li>Road styles don’t work everywhere. Pipes and a few of the largest tracks keep their own road. The very longest custom tracks get Phantom Road’s surface without its blocks.</li></ul></div></div></div></section>
 
 <section class="band"><div class="in"><h2>What’s new</h2><div class="two">{{NEWS}}</div></div></section>
 
@@ -80,24 +81,12 @@ const L={City:{sky:['#1d2f52','#e8766b'],sun:'#ffd9a0',ground:'#2a2438',far:'#6d
 Desert:{sky:['#ef8d3c','#ffe0a1'],sun:'#fff6da',ground:'#d9914b',far:'#e2a25e',a:'#a8532c',b:'#d9783f',kind:1,road:['#7d5a48','#8d6853']},
 Ice:{sky:['#4f9fc4','#e4f6fa'],sun:'#fff',ground:'#c5e4ec',far:'#a9d3e0',a:'#5fa9c6',b:'#eefbff',kind:2,road:['#54707e','#62808e']},
 Forest:{sky:['#5bb0c9','#eaf3c4'],sun:'#fffbe0',ground:'#4f8a45',far:'#86b277',a:'#2d6238',b:'#4a8c49',kind:3,road:['#58564e','#67645b']}};
-const R={Own:null,Checks:1,Rainbow:2,Plates:3};let look='City',road='Own',amount=80;
-const rb=['#e5484d','#f59b2b','#ffdc3d','#52b963','#3b94dc','#8a5cc9'];
-function draw(){const s=$('#scene'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const T=L[look],hz=H*.42,F=H*1.02,o=[],X=z=>Math.sin(z*.42-.5)*2.6*Math.min(1,z/5)+.35,p=(x,y,z)=>[(W*.5+(X(z)+x)*F/z*.52).toFixed(1),(hz+(1-y)*F/z*.62).toFixed(1)].join(),poly=(q,f,e='')=>o.push(`<polygon points="${q.join(' ')}" fill="${f}" ${e}/>`);
-o.push(`<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${T.sky[0]}"/><stop offset="1" stop-color="${T.sky[1]}"/></linearGradient></defs><rect width="${W}" height="${hz+2}" fill="url(#g)"/><circle cx="${W*.76}" cy="${hz*.55}" r="${H*.12}" fill="${T.sun}"/>`);
-let f=`M0 ${hz}`;for(let i=0;i<=24;i++){const x=W*i/24,h=H*(.05+.09*Math.abs(Math.sin(i*2.3)));f+=T.kind===0?`V${hz-h}H${x+W/24}`:T.kind===2?`L${x} ${hz-h*(i%2?1.5:.4)}`:`Q${x-W/48} ${hz-h*1.4} ${x} ${hz-h*.6}`}o.push(`<path d="${f}L${W} ${hz}Z" fill="${T.far}"/><rect y="${hz}" width="${W}" height="${H-hz}" fill="${T.ground}"/>`);
-const things=[];for(let i=0;i<34;i++){if((i*37%100)>=amount)continue;const g=i%2?1:-1;things.push({z:2.4+i*.42,x:g*(2.1+(i*7%5)*.55),h:1.1+(i*13%7)*.32,g})}
-const step=.25;for(let z=16;z>.8;z-=step){const n=z-step,k=Math.round(z/step);
-for(const t of things.filter(t=>t.z<=z&&t.z>n)){const w=.42,q=t.z,x=t.x,h=t.h;if(T.kind===0){poly([p(x-w,0,q),p(x-w,h,q),p(x+w,h*1.08,q),p(x+w,0,q)],T.a);poly([p(x-w*t.g,0,q),p(x-w*t.g,h*(t.g>0?1:1.08),q),p(x-w*t.g*.45,h*1.04,q),p(x-w*t.g*.45,0,q)],'#5b4b74');for(let r=.2;r<h-.2;r+=.3)poly([p(x-w*.3,r,q),p(x-w*.3,r+.1,q),p(x+w*.7,r+.1,q),p(x+w*.7,r,q)],T.b,'opacity=".85"')}
-else if(T.kind===1){poly([p(x-w*1.3,0,q),p(x-w*.8,h*.8,q),p(x+w*.7,h*.86,q),p(x+w*1.4,0,q)],T.b);poly([p(x-w*1.3,0,q),p(x-w*.8,h*.8,q),p(x-w*.1,h*.83,q),p(x-w*.3,0,q)],T.a)}
-else if(T.kind===2){poly([p(x-w,0,q),p(x-w*.2,h,q),p(x+w,0,q)],T.b);poly([p(x-w,0,q),p(x-w*.2,h,q),p(x-w*.05,0,q)],T.a)}
-else{poly([p(x-.07,0,q),p(x-.07,.4,q),p(x+.07,.4,q),p(x+.07,0,q)],'#5b3d28');for(const r of[.25,.6,.95]){poly([p(x-w*(1.25-r*.6),r*h*.75,q),p(x,(r+.55)*h*.75,q),p(x+w*(1.25-r*.6),r*h*.75,q)],T.b);poly([p(x-w*(1.25-r*.6),r*h*.75,q),p(x,(r+.55)*h*.75,q),p(x,r*h*.75,q)],T.a)}}}
-const quad=(a,b,c)=>poly([p(a,.02,z),p(b,.02,z),p(b,.02,n),p(a,.02,n)],c,`stroke="${c}" stroke-width=".7"`),w=1.15,st=R[road];
-if(st===2)rb.forEach((c,i)=>quad(-w+i*w/3,-w+(i+1)*w/3,c));else if(st===1)for(let i=0;i<6;i++)quad(-w+i*w/3,-w+(i+1)*w/3,(i+(k>>1))%2?'#f4efe2':'#25211c');else if(st===3){quad(-w,w,k%4?'#8b8f94':'#4d5156');quad(-.05,.05,'#4d5156');quad(-w*.72,-w*.62,'#ffc914');quad(w*.62,w*.72,'#ffc914')}else{quad(-w,w,T.road[(k>>1)%2]);if(k%4<2)quad(-.04,.04,'#fff3cf')}
-for(const g of[-1,1])poly([p(g*w,.02,z),p(g*w,.24,z),p(g*w,.24,n),p(g*w,.02,n)],(k>>1)%2?'#d3202b':'#fff3cf')}
-const c=W*.5+(X(2)+.05)*F/2*.52,y=H*.86,u=Math.min(W/900,H/430)*1.1;o.push(`<g transform="translate(${c} ${y}) scale(${u})"><ellipse cy="26" rx="105" ry="13" opacity=".35"/><path d="M-98 10-70-14-24-22 0-52 24-22 70-14 98 10 62 22H-62Z" fill="#d3202b"/><path d="M-98 10-70-14-24-22 0-52V22H-62Z" fill="#a31019"/><path d="M-15-24 0-46 15-24 10-10H-10Z" fill="#bfe9f5"/><path d="M-94-22-84-22-66 12-98 12ZM94-22 84-22 66 12 98 12Z" fill="#17130a"/><path d="M-50 6h30v13h-30ZM20 6h30v13h-30Z" fill="#17130a"/><path d="M-46 9h22v7h-22ZM24 9h22v7h-22Z" fill="#ffd84d"/></g>`);
-s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o.join('')}
-for(const[id,O,get,set]of[['#looks',L,()=>look,v=>look=v],['#roads',R,()=>road,v=>road=v]])for(const k in O){const b=document.createElement('button');b.type='button';b.id=id.slice(1)+'-'+k.toLowerCase();b.textContent=k==='Own'?'Track’s own':k;b.setAttribute('aria-pressed',k===get());b.onclick=()=>{set(k);for(const q of b.parentNode.querySelectorAll('button'))q.setAttribute('aria-pressed',q===b);draw()};$(id).append(b)}
-$('#amount').oninput=e=>{amount=+e.target.value;draw()};
+const LOOKS={city:'Mute City',desert:'Sand Ocean',ice:'White Land',forest:'Green Plant'},ROADS={own:'Track’s own',port:'Port Town',ship:'Big Blue',phantom:'Phantom Road'};let look='city',road='own';
+const clip=$('#scene'),calm=matchMedia('(prefers-reduced-motion: reduce)');let stopped=calm.matches,seen=false;
+const name=()=>'demo/'+look+'-'+road,run=()=>{if(seen&&!stopped){if(!clip.src.endsWith(name()+'.mp4'))clip.src=name()+'.mp4';clip.play().catch(()=>{})}else clip.pause();$('#stop').textContent=stopped?'Play':'Pause'};
+const pick=()=>{clip.poster=name()+'.jpg';clip.setAttribute('aria-label',`The Blue Falcon starts a race on Twist Road. Theme: ${LOOKS[look]}. Road: ${ROADS[road]}.`);if(stopped){clip.removeAttribute('src');clip.load()}run()};
+for(const[id,O,get,set]of[['#looks',LOOKS,()=>look,v=>look=v],['#roads',ROADS,()=>road,v=>road=v]])for(const k in O){const b=document.createElement('button');b.type='button';b.id=id.slice(1)+'-'+k;b.textContent=O[k];b.setAttribute('aria-pressed',k===get());b.onclick=()=>{set(k);for(const q of b.parentNode.querySelectorAll('button'))q.setAttribute('aria-pressed',q===b);pick()};$(id).append(b)}
+$('#stop').onclick=()=>{stopped=!stopped;run()};new IntersectionObserver(e=>{seen=e[0].isIntersecting;run()},{threshold:.2}).observe(clip);
 const box=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`,K='#17130a',V='#d3202b',C='#fff3cf',B='#3b94dc';
 const A=[['Whole themes','Sky, scenery, light and road surface change together. Use the look of another track in the game, or one of {{THEMES}} new themes. You can also mix them part by part.',[0,1,2,3].map(i=>{const T=Object.values(L)[i];return box(i*70,0,66,56,T.sky[0])+box(i*70,56,66,36,T.ground)+`<circle cx="${i*70+44}" cy="26" r="12" fill="${T.sun}"/>`}).join('')],
 ['Any texture','Click a surface to recolour it, drop in your own picture, take a texture from another track, or open it in your image editor.',[0,1,2].map(i=>box(i*96,0,86,86,['#7d5a48','#3b94dc','#52b963'][i])+[0,1,2,3].map(j=>box(i*96+(j%2*43),Math.floor(j/2)*43+(j%2?0:22),43,20,['#a8704f','#8cc4f0','#8fd99a'][i])).join('')).join('')],
@@ -109,5 +98,5 @@ const A=[['Whole themes','Sky, scenery, light and road surface change together. 
 ['Favorites, saves and mods','Star the textures and objects you like and use them on any track. Save versions by name, and open texture mods made for the Studio.',[0,1,2].map(i=>`<path transform="translate(${46+i*92} 44)" d="M0-40 11-13 40-12 17 6 25 34 0 18-25 34-17 6-40-12-11-13Z" fill="${i<2?V:'none'}" stroke="${V}" stroke-width="4"/>`).join('')],
 ['Each track on its own','Tracks from the same venue share their background in the original game. The Studio gives a changed track its own, so the others stay as they were.',box(0,0,130,86,L.City.sky[0])+box(0,56,130,30,L.City.ground)+box(150,0,130,86,L.Desert.sky[0])+box(150,56,130,30,L.Desert.ground)+`<path d="M20 86 58 56h14l38 30ZM170 86l38-30h14l38 30Z" fill="${C}"/>`]];
 $('#can').innerHTML=A.map(([h,t,g])=>`<div><svg viewBox="0 -2 300 94" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${g}</svg><h3>${h}</h3><p>${t}</p></div>`).join('');
-const ro=new ResizeObserver(draw);ro.observe($('#scene'));draw()
+
 }</script></body></html>
