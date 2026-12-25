@@ -1,5 +1,10 @@
 # What's new
 
+## 0.0.4
+
+- Hold Ctrl and click to select several objects, then move or turn them all at once. It also works without switching on Edit objects first. A click that misses no longer drops the selection while Ctrl is held.
+- Hotkeys can be changed: Settings, Change hotkeys. Buttons such as Ride, Edit objects and Solid objects can get a key of their own.
+
 ## 0.0.3
 
 - The panel with models or textures under the 3D view can be dragged to any height by the grip on its top edge, down to a thin strip. Double-click the grip for the normal size. The height is remembered.

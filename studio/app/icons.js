@@ -12,7 +12,7 @@ const W=[[/^Light mode/,'sun'],[/^Dark mode/,'moon'],[/^(Play|Race)\b/,'car'],[/
 const SUM={'Swap, scenery, brightness':'swap',Memory:'meter','Special effects':'spark','Titles and preview image':'text'};
 const url=n=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]}"/></svg>`)}")`;
 const st=document.createElement('style');st.textContent=Object.keys(P).map(n=>`[data-i=${n}]{--i:${url(n)}}`).join('');document.head.append(st);
-function put(b){if(b.closest('.t,.chips,.seg'))return;const t=b.textContent.trim(),n=!t?null:ID[b.id]||(b.tagName==='SUMMARY'?SUM[t]:(W.find(w=>w[0].test(t))||[])[1])||null;if((b.dataset.i||null)!==n){if(n)b.dataset.i=n;else delete b.dataset.i}}
+function put(b){if(b.closest('.t,.chips,.seg,.keys'))return;const t=b.textContent.trim(),n=!t?null:ID[b.id]||(b.tagName==='SUMMARY'?SUM[t]:(W.find(w=>w[0].test(t))||[])[1])||null;if((b.dataset.i||null)!==n){if(n)b.dataset.i=n;else delete b.dataset.i}}
 const all=r=>{if(r.nodeType!==1){r=r.parentElement;if(r?.closest)r=r.closest('button,summary')||null}if(!r)return;if(r.matches('button,summary'))put(r);else for(const b of r.querySelectorAll('button,summary'))put(b)};
 const go=()=>{all(document.body);new MutationObserver(L=>{for(const m of L){const o=m.target.closest?.('button,summary');if(o)put(o);else for(const n of m.addedNodes)if(n.nodeType===1)all(n)}}).observe(document.body,{childList:true,subtree:true})};
 if(document.readyState==='loading')addEventListener('DOMContentLoaded',go);else go()})();
