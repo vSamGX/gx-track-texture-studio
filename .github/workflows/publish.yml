@@ -1,0 +1,52 @@
+name: Update the download and the guide
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  download:  # a new version number makes a new download
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          v=$(sed -n "s/.*VERSION='\([0-9.]*\)'.*/\1/p" studio/app/version.js); echo "v=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "make=no" >> "$GITHUB_OUTPUT"; else echo "make=yes" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.make == 'yes'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - if: steps.v.outputs.make == 'yes'
+        run: |
+          python tools/make_release.py out
+          gh release create "v${{ steps.v.outputs.v }}" out/GX-Track-Texture-Studio.zip --target "$GITHUB_SHA" --title "GX Track Texture Studio v${{ steps.v.outputs.v }}" --notes-file out/notes.md
+  guide:
+    needs: download
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_page.py out/page
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/page
+      - id: d
+        uses: actions/deploy-pages@v4

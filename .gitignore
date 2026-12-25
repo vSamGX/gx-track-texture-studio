@@ -1,0 +1,24 @@
+# folders the Studio makes while you work: they can hold game data or personal work, so they never belong here
+originals/
+export/
+edits/
+projects/
+saves/
+reverted/
+mods/
+piconet/
+custom/
+models/
+test/
+settings.json
+favorites.json
+server.json
+__pycache__/
+/out/
+*.iso
+*.gcm
+*.ciso
+*.gcz
+*.rvz
+*.gci
+*.rel

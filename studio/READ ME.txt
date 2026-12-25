@@ -1,0 +1,75 @@
+GX TRACK TEXTURE STUDIO for F-Zero GX
+==================================
+
+A fan-made tool for changing how F-Zero GX tracks look: textures, skies,
+scenery, roads, objects, lighting, titles and preview pictures, with a 3D view.
+It is not made or approved by Nintendo.
+
+This download contains no game files. You need your own copy of the game.
+
+
+WHAT YOU NEED
+- A 64-bit Windows 10 or 11 PC and an up-to-date browser, such as Chrome or Edge
+- Your own F-Zero GX as an ISO file (.iso, .gcm, .ciso or .gcz). Only the US
+  version was tested. If yours is .rvz, right-click the game in Dolphin, choose
+  Convert File, and pick ISO.
+
+
+STARTING
+1. Unzip the whole download somewhere, such as Documents. Do not start it from
+   inside the zip.
+2. Double-click "Start Track Studio.bat". Windows may ask first, because the
+   file came from the internet: press "More info", then "Run anyway". A black window opens, and then your browser.
+   Keep the black window open while you use the Studio.
+3. The first time, press "Choose ISO..." and pick your game. The Studio takes
+   what it needs from it and never changes it. A folder the game was extracted
+   to works too.
+
+
+IF IT DOES NOT START
+- Windows blocks it: delete the unzipped folder, right-click the ZIP file,
+  choose Properties, tick "Unblock", press OK, and unzip it again.
+- The browser does not open: type the address from the black window into Chrome
+  or Edge. It looks like http://127.0.0.1:8377/
+- "The Studio cannot save files in its folder": move the folder somewhere else,
+  such as C:\TrackStudio.
+- You have an older copy: close its black window and use this one instead.
+- Nothing else to install: Python comes with it, in the "python" folder.
+
+
+TRY THIS FIRST
+- Pick a track at the top, then choose one of the 34 new looks under "Whole theme".
+- Click any surface in the 3D view to change its texture.
+- Press "Ride" to travel along the track.
+- "Import model..." puts your own 3D model beside the track: GLB, FBX, OBJ, DAE,
+  STL and more, or a zip. Big models are made small enough by themselves.
+- "Custom tracks..." imports tracks made with Manifold, RaphaelTetreault's
+  track editor. Choose the files COLI_COURSE, .gma and .tpl, or a zip.
+- "Back to original" and "Revert this track..." undo things. Your work is
+  saved by itself.
+
+
+TESTING YOUR TRACK
+Press "Test track...", then "Play in Dolphin". The Studio builds the track and
+starts Dolphin with it. Your game is not changed, and nothing needs copying.
+Your track is the first race of every cup. This needs Dolphin 5.0-15407 or
+newer (dolphin-emu.org).
+"GX decomp" in the same window is only for people who have the Piconet test
+build.
+
+
+PUTTING TRACKS INTO YOUR GAME
+You need the game extracted to a folder for this. In Dolphin: right-click the
+game > Properties > Filesystem, right-click the disc at the top and extract the
+entire disc.
+Press "Export for game..." and tick the tracks you want. Copy everything inside the "export" folder into the
+"files" folder of a COPY of your extracted game, and start that copy in Dolphin.
+Back up the game's own files first.
+All tracks share one program file, so always tick every changed track you want
+in your game, and copy all the files together.
+
+
+PLEASE NOTE
+As you work, the Studio makes folders beside this file (originals, export,
+piconet, edits and others). They can hold data from the game, so do not pass
+them on. To share the tool, share the zip you got.
