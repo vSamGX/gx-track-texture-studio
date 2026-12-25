@@ -1,5 +1,9 @@
 # What's new
 
+## 0.0.3
+
+- The panel with models or textures under the 3D view can be dragged to any height by the grip on its top edge, down to a thin strip. Double-click the grip for the normal size. The height is remembered.
+
 ## 0.0.2
 
 - Special effects can be tuned per track: rain, lightning flashes, sparks, embers, meteors, blowing sand, sky glow, coloured light and fog each have a colour and a strength from 0 to 200%. The colours also show in the real game.

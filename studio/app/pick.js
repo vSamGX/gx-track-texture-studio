@@ -4,8 +4,16 @@ const BODY=/SUN|JUPITER|MINISTAR|BIGSTAR|^SKY1$/,isBody=it=>it.sky&&BODY.test(it
 const drawer={kind:null,q:'',src:'',cat:'',max:240};
 let pw=null,pjobs={},pno=0;
 const pwork=m=>{if(!pw){pw=new Worker('worker.js');pw.onmessage=({data:d})=>{const j=pjobs[d.id];delete pjobs[d.id];if(j)d.err?j[1](Error(d.err)):j[0](d.r)}}return new Promise((a,b)=>{pjobs[++pno]=[a,b];pw.postMessage({...m,id:pno})})};
+// ---------- height of the drawer: a share of the 3D view, kept for next time. It opens tall enough to be usable
+const drawSize=(h,keep=true)=>{const M=$('#mid'),H=M.clientHeight||1;h=Math.max(16,Math.min(Math.max(16,H-210),h));M.style.setProperty('--dh',(h/H*100).toFixed(2)+'%');const s=$('#dSize');s.ariaValueNow=Math.round(h/H*100);if(keep)localStorage.drawH=(h/H).toFixed(4)};
+{const s=$('#dSize'),now=()=>$('#draw').offsetHeight,norm=()=>drawSize($('#mid').clientHeight*.46);let d=null;
+ s.onpointerdown=e=>{if(e.button)return;d={id:e.pointerId,y:e.clientY,h:now()};s.setPointerCapture(e.pointerId);s.classList.add('on')};
+ s.onpointermove=e=>{if(d&&e.pointerId===d.id)drawSize(d.h+d.y-e.clientY)};
+ s.onpointerup=s.onpointercancel=s.onlostpointercapture=()=>{d=null;s.classList.remove('on')};
+ s.ondblclick=norm;
+ s.onkeydown=e=>{const k={ArrowUp:40,ArrowDown:-40,PageUp:200,PageDown:-200}[e.key];if(k)drawSize(now()+k);else if(e.key==='Home'||e.key==='Enter')norm();else if(e.key==='End')drawSize(0);else return;e.preventDefault();e.stopPropagation()}}
 function drawerClose(){if(!drawer.kind)return;drawer.kind=null;drawer.fav=false;drawer.no=(drawer.no||0)+1;$('#draw').hidden=true;$('#mid').classList.remove('dr');tseen?.disconnect();if(pw){pw.terminate();pw=null;pjobs={}}if(draft?.cat)cancelDraft();view.dirty=true;if(!fit)panel()}
-function drawerOpen(kind,title,...tools){if(drawer.kind&&drawer.kind!==kind)drawerClose();stopRide();drawer.kind=kind;$('#draw').hidden=false;$('#mid').classList.add('dr');$('#dHead').replaceChildren(el('h2',{textContent:title}),...tools,el('span',{className:'sp'}),el('button',{id:'dX',textContent:'Close',onclick:drawerClose}));view.dirty=true}
+function drawerOpen(kind,title,...tools){if(drawer.kind&&drawer.kind!==kind)drawerClose();stopRide();if(!drawer.kind){const H=$('#mid').clientHeight;drawSize(Math.max(240,H*(+localStorage.drawH||.46)),false)}drawer.kind=kind;$('#draw').hidden=false;$('#mid').classList.add('dr');$('#dHead').replaceChildren(el('h2',{textContent:title}),...tools,el('span',{className:'sp'}),el('button',{id:'dX',textContent:'Close',onclick:drawerClose}));view.dirty=true}
 const srcName=f=>{const s=CAT.styles?.find(s=>s.bg===f)||mineOf(f);if(s)return s.name;const c=CAT.courses.find(c=>'st'+c.n===f);if(c)return c.name;return(CAT.courses.find(c=>c.bg===f)?.venue||f).replace(/ \(.*/,'')+(f.endsWith('_s')&&CAT.courses.some(c=>c.bg===f)?' (story)':'')};
 // ---------- textures
 let TEXL=null;const thumbs=new Map;
