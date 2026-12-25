@@ -1,5 +1,12 @@
 # What's new
 
+## 0.0.2
+
+- Special effects can be tuned per track: rain, lightning flashes, sparks, embers, meteors, blowing sand, sky glow, coloured light and fog each have a colour and a strength from 0 to 200%. The colours also show in the real game.
+- The 3D view shows what a one-player race shows. Glass roads are see-through and light beams have their true colour, because objects meant for split screen or for another part of the lap are no longer drawn on top.
+- Moving or deleting an object now does so on the whole lap. Many objects stand on a track twice, each for other parts of the lap, and only one of them used to follow.
+- The camera sees as wide as the one in the race.
+
 ## 0.0.1
 
 The first version on GitHub. The project got its new name, GX Track Texture Studio, and its version numbers start again from here.

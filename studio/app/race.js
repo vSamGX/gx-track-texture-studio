@@ -2,11 +2,11 @@
 // Piconet always loads the game's own background file next to the track's files, so scenery is planned and shrunk for that.
 const PIC_MAX=6229957; // room Piconet has for a course with its background
 async function raceBuild(size,go=work,less=0){
-  const st=files[0],fogOn=addFog()?FXS.ADDFOG:null,p=wantPlan()?await go({...planAsk(false,less),firm:true}):{plan:null};
+  const st=files[0],fogOn=fogTune()||(addFog()?FXS.ADDFOG:null),p=wantPlan()?await go({...planAsk(false,less),firm:true}):{plan:null};
   let pl=SWAP.applyObjs(await withAdds(p.plan),GX.coli(coliD),proj.objs,ownModel);if(pl&&fogOn)pl={...pl,fog:fogOn};
   // the road picture of a road style belongs to the plan made here, which can differ from the page's because there is less room
   const rep=repOf(),put=(b,on)=>{const f=b&&st+'@'+b.file,o=f&&F[f],L=o?o.lead[b.tex]:b?.tex;if(!b||o?.edits[L])return;for(const k of o?o.group[L]:[b.tex])if(on)rep[f+'/'+k]={px:b.px,w:b.w,h:b.h,fmt:14,lv:b.lv};else delete rep[f+'/'+k]};put(plan?.bake,false);put(p.plan?.bake,true);
-  const r=await go({op:'build',size,own:false,st,bg:cur.bg,plan:pl,extra:less,skyLit:false,rep,fades:expand(),roadFade:proj.roadFade??1,trackB:proj.trackB,envB:proj.envB,fog:proj.fog||fogOn||undefined,nofog:proj.fx?.fog===false&&!!fxOf().fog});
+  const r=await go({op:'build',size,own:false,st,bg:cur.bg,plan:pl,extra:less,skyLit:false,rep,fades:expand(),roadFade:proj.roadFade??1,trackB:proj.trackB,envB:proj.envB,fog:fogTune()||proj.fog||fogOn||undefined,nofog:proj.fx?.fog===false&&!!fxOf().fog});
   // swapped road pictures can be larger than the track's own, which the plan cannot know: build once more with that much less room for the scenery
   if(!less&&p.plan&&r.bytes>PIC_MAX)return raceBuild(size,go,r.bytes-PIC_MAX+40000);
   return{...r,lay:p.plan?.lay||[],scen:scenN(pl),bytes:r.bytes-less,cut:p.plan?.trimmed?.length||0,bgLost:Object.keys(F[cur.bg].edits).length>0&&Object.keys(r.out).some(k=>k.startsWith('bg/'))}}
