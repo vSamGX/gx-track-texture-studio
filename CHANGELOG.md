@@ -1,5 +1,17 @@
 # What's new
 
+## 0.0.11
+
+- The skies of all 34 new themes are redrawn: real layered clouds lit by the sun, clean colours, and far cities, spires, mountains or woods along the horizon where the theme has them.
+- Moving things in the sky can be added to any track, whatever sky it has: Mute City's drifting nebula and glowing clouds, Lightning's racing clouds, ships and air cars, space rockets, a space colony, a big planet, light beams and more. They are under Track look, Special effects.
+- New layout with a much larger 3D view. The left side has four tabs: Textures, Track look, Objects, Titles & preview. The panel for the picked texture opens when you pick something, and both sides can be resized.
+- What to show and highlight is in the View menu, scenery actions are in the Objects menu, and reversing the drag direction is in the settings. The ride camera and speed buttons show while you ride.
+- The first start has its buttons right in the empty 3D view: Choose game files and Import custom track.
+- Importing a custom track shows a checklist of COLI_COURSE, .gma and .tpl: what was found and what is missing.
+- The memory line shows how full a track is, also while it is closed.
+- New styles are at the bottom of the lists for adding objects and textures.
+- Fixed: a piece of Mute City's sky stayed on Sonic Oval after changing its sky.
+
 ## 0.0.10
 
 - Road styles work on every road shape: they wrap round pipes, cylinders, half pipes and open pipes, on the game's tracks and on custom ones. Phantom Road's blocks and the girders of see-through roads are bent into rings that follow the tube.

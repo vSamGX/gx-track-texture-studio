@@ -42,8 +42,9 @@ async function study(CAT,f,bgOf){const GX=root.GX;let co,M;try{co=GX.coli(f.coli
   return{tex,score,known:Object.values(tex).filter(t=>by[t[3]]).length,textures:Object.keys(tex).length}}
 // Which files of a pick belong together: one track per folder and number
 const NAME=/^(?:(.*)\/)?(COLI_COURSE|st)(\d\d)(\.gma|\.tpl)?(\.lz)?$/i;
+// whatever was found is listed, also when a track is not complete
 function sort(files){const by={};for(const f of files){const m=NAME.exec(f.path.replace(/\\/g,'/'));if(!m)continue;const c=/^coli/i.test(m[2]);if(c===!!m[4])continue;const k=(m[1]||'')+'|'+m[3],t=c?'coli':m[4].slice(1).toLowerCase();((by[k]??={dir:m[1]||'',slot:m[3],f:{}}).f[t]??=[])[m[5]?0:1]=f}
-  return Object.values(by).filter(t=>t.f.coli&&t.f.gma)}
+  return Object.values(by).sort((a,b)=>Object.keys(b.f).length-Object.keys(a.f).length)}
 const title=dir=>{const p=dir.split('/').filter(x=>x&&!/^(stage|files|course-files|root|export|enemy_line|gx|\d+)$/i.test(x)).pop()||'';return p.replace(/^\d+[-_ ]+/,'').replace(/[-_]+/g,' ').trim().replace(/(^|\s)[a-z]/g,x=>x.toUpperCase())};
 async function unzip(b){const v=new DataView(b.buffer,b.byteOffset,b.byteLength);let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('That zip file is damaged.');const out=[];let o=v.getUint32(e+16,true);for(let i=v.getUint16(e+10,true);i>0&&v.getUint32(o,true)===0x02014b50;i--){const how=v.getUint16(o+10,true),z=v.getUint32(o+20,true),n=v.getUint16(o+28,true),at=v.getUint32(o+42,true),path=new TextDecoder().decode(b.subarray(o+46,o+46+n));
     if(NAME.test(path))out.push({path,read:async()=>{const s=at+30+v.getUint16(at+26,true)+v.getUint16(at+28,true),q=b.subarray(s,s+z);if(!how)return q.slice();if(how!==8)throw Error('That zip file is packed in a way the Studio cannot read.');return new Uint8Array(await new Response(new Blob([q]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}});o+=46+n+v.getUint16(o+30,true)+v.getUint16(o+32,true)}return out}
