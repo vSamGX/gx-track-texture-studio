@@ -230,6 +230,9 @@ def original(kind, name):
     """Copy a game file into originals/ the first time it is used, so 'original' stays original even after you copy an export into the game."""
     own = re.fullmatch(r'(?:st|COLI_COURSE)([56]\d)(?:\.\w+)*', name)
     if own: return P('custom', own[1], name) if os.path.isfile(P('custom', own[1], name)) else None
+    own = re.fullmatch(r'bg_[a-z_]+_mod_([a-t])\.((?:gma|tpl)\.lz)', name)  # a custom track's own background
+    if own:
+        f = P('custom', str(ord(own[1]) - 47), 'bg.' + own[2]); return f if os.path.isfile(f) else None
     dst = P('originals', kind, name)
     if not os.path.exists(dst):
         b = game_file(settings()['game'], (kind + '/' if kind else '') + name)
@@ -382,10 +385,10 @@ def custom_parts(n):
             if re.match(r'(?:st%s(?![0-9])|bg_custom_%s(?![a-z_]))' % (n, chr(47 + int(n))), f): out.append((k, f))
     return out
 def custom_info(old, j):
-    new = {k: j[k] for k in ('n', 'name', 'slot', 'bg', 'tex', 'on') if k in j}
+    new = {k: j[k] for k in ('n', 'name', 'slot', 'bg', 'tex', 'on', 'back', 'backtex') if k in j}
     if 'slot' in new and new['slot'] != old.get('slot'): new['on'] = False
     r = {**old, **new}
-    if not isinstance(r.get('name'), str) or not r['name'].strip() or not re.fullmatch(r'(?:0[1-9]|[12]\d|3[0-6])', str(r.get('slot'))) or not re.fullmatch(BG, str(r.get('bg'))) or not isinstance(r.get('tex'), dict): raise ValueError('bad custom track')
+    if not isinstance(r.get('name'), str) or not r['name'].strip() or not re.fullmatch(r'(?:0[1-9]|[12]\d|3[0-6])', str(r.get('slot'))) or not re.fullmatch(BG, str(r.get('bg'))) or not isinstance(r.get('tex'), dict) or not isinstance(r.get('back', False), bool) or not isinstance(r.get('backtex', {}), dict): raise ValueError('bad custom track')
     r['name'] = r['name'][:80]; return r
 TRACK = r'st\d\d'; BG = r'bg_[a-z_]+'
 MENU = r'bmp_e/(?:stg/bmp_stg_[a-z]{3}\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|bmp_view\.tpl\.lz)'; MADE = r'bmp_e/(?:stg/gxs_stg_\d\d\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|gxs_view_\d\d\.tpl\.lz)|fze\.sel\.rel'
@@ -644,7 +647,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if n is None: return self.send(400, {'error': 'There is room for 20 custom tracks. Remove one first.'})
                 os.makedirs(P('custom', str(n)))
             return self.send(200, {'n': str(n)})
-        q = re.fullmatch(r'/api/custom/([56]\d)/((?:st\1\.(?:gma|tpl)|COLI_COURSE\1)\.lz)', path)
+        q = re.fullmatch(r'/api/custom/([56]\d)/((?:st\1\.(?:gma|tpl)|bg\.(?:gma|tpl)|COLI_COURSE\1)\.lz)', path)
         if m == 'PUT' and q:
             if not os.path.isdir(P('custom', q[1])) or os.path.exists(P('custom', q[1], 'info.json')): return self.send(400, {'error': 'bad request'})
             write(P('custom', q[1], q[2]), data); return self.send(200, {})

@@ -9,7 +9,7 @@ async function raceBuild(size,go=work,less=0){
   const r=await go({op:'build',size,own:false,st,bg:cur.bg,plan:pl,extra:less,skyLit:false,rep,fades:expand(),roadFade:proj.roadFade??1,trackB:proj.trackB,envB:proj.envB,fog:fogTune()||proj.fog||fogOn||undefined,nofog:proj.fx?.fog===false&&!!fxOf().fog});
   // swapped road pictures can be larger than the track's own, which the plan cannot know: build once more with that much less room for the scenery
   if(!less&&p.plan&&r.bytes>PIC_MAX)return raceBuild(size,go,r.bytes-PIC_MAX+40000);
-  return{...r,lay:p.plan?.lay||[],scen:scenN(pl),bytes:r.bytes-less,cut:p.plan?.trimmed?.length||0,bgLost:Object.keys(F[cur.bg].edits).length>0&&Object.keys(r.out).some(k=>k.startsWith('bg/'))}}
+  return{...r,lay:p.plan?.lay||[],scen:scenN(pl),bytes:r.bytes-less,cut:p.plan?.trimmed?.length||0,bgLost:/_mod_[a-t]$/.test(cur.bg)||Object.keys(F[cur.bg].edits).length>0&&Object.keys(r.out).some(k=>k.startsWith('bg/'))}}
 const scenN=p=>p?p.add.filter(a=>!a.sky&&!a.own&&!a.syn).length:0;
 // tracks Piconet refuses, whatever is changed on them
 const picNo=()=>{const N=+slotOf(cur.n);return cur.like?`Piconet always shows the venue of the track number it loads, and ${baseName(cur.slot)} is not a ${cur.venue} track.`:cur.bg==='bg_rai'?'Piconet cannot load Phantom Road.':N===36?'Piconet cannot load Sonic Oval.':N>36?'Piconet cannot load story mode tracks.':null};

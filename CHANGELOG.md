@@ -1,5 +1,9 @@
 # What's new
 
+## 0.0.14
+
+- Custom tracks can bring their own background. If a track comes with its own sky and scenery files (`bg_….gma` and `bg_….tpl`), choose them together with its other three files, or pick the zip or folder that holds them all. They stay with that track and are exported with it.
+
 ## 0.0.13
 
 - Eight new themes after stages of Super Smash Bros. Melee: Rainbow Cruise, Hyrule Temple, Brinstar, Yoshi's Story, Fountain of Dreams, Pokémon Stadium, Fourside and Poké Floats. Each has its own sky, scenery, light, long drawn road and walls, all original art.

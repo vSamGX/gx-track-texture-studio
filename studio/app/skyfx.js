@@ -22,7 +22,7 @@ const FX={
  laser:{name:'Laser show',from:'Casino Palace',n:'16',rel:1,get:[['LASER_GCLOGO',null,3]]}};
 const clean=a=>Array.isArray(a)?[...new Set(a.filter(k=>FX[k]))]:[],courses=a=>[...new Set(clean(a).map(k=>FX[k].n))];
 // a layer its own sky already has
-const same=(k,sky,own)=>!!FX[k].dome&&sky===own&&k!=='mstars'&&k!=='sun';
+const same=(k,sky,own)=>!!FX[k].dome&&(sky||'').replace(/_mod_[a-t]$/,'')===(own||'').replace(/_mod_[a-t]$/,'')&&k!=='mstars'&&k!=='sun';
 // what goes into the plan of track T. skyBg = the background file its sky comes from now
 function build(SW,GX,T,ids,all,skyBg){const add=[],paint=[];let bytes=0;const have=new Set;let id=9400;SW.classify(T);
  const tT=[0,1,2].map(k=>(T.lo[k]+T.hi[k])/2),half=Math.hypot(T.hi[0]-T.lo[0],T.hi[2]-T.lo[2])/2;
