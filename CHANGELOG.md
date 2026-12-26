@@ -1,5 +1,12 @@
 # What's new
 
+## 0.0.8
+
+- Road styles are built like the real roads: glass, gratings, moving water and the girders below come along, instead of one flat picture. The new Road build menu switches back to the flat picture, which needs the least memory.
+- Fixed: on tracks with little memory left, glass and grating roads came out solid.
+- Scenery amount goes up to 200%. Above 100% more objects are set along the track where there is room; the page says when a track has none left.
+- The new themes are grouped by the game they come from, with its name in orange beside each one.
+
 ## 0.0.7
 
 - Road styles work on custom tracks. All 19 custom tracks take them on their flat road; before, the Studio did not recognise road made in Manifold.

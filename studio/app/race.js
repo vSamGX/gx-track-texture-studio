@@ -5,7 +5,7 @@ async function raceBuild(size,go=work,less=0){
   const st=files[0],fogOn=fogTune()||(addFog()?FXS.ADDFOG:null),p=wantPlan()?await go({...planAsk(false,less),firm:true}):{plan:null};
   let pl=SWAP.applyObjs(await withAdds(p.plan),GX.coli(coliD),proj.objs,ownModel);if(pl&&fogOn)pl={...pl,fog:fogOn};
   // the road picture of a road style belongs to the plan made here, which can differ from the page's because there is less room
-  const rep=repOf(),put=(b,on)=>{const f=b&&st+'@'+b.file,o=f&&F[f],L=o?o.lead[b.tex]:b?.tex;if(!b||o?.edits[L])return;for(const k of o?o.group[L]:[b.tex])if(on)rep[f+'/'+k]={px:b.px,w:b.w,h:b.h,fmt:14,lv:b.lv};else delete rep[f+'/'+k]};put(plan?.bake,false);put(p.plan?.bake,true);
+  const rep=repOf(),put=(b,on)=>{const f=b&&st+'@'+b.file,o=f&&F[f],L=o?o.lead[b.tex]:b?.tex;if(!b||o?.edits[L])return;for(const k of o?o.group[L]:[b.tex])if(on)rep[f+'/'+k]={px:b.px,w:b.w,h:b.h,fmt:b.fmt||14,lv:b.lv,cut:b.cut};else delete rep[f+'/'+k]};put(plan?.bake,false);put(p.plan?.bake,true);
   const r=await go({op:'build',size,own:false,st,bg:cur.bg,plan:pl,extra:less,skyLit:false,rep,fades:expand(),roadFade:proj.roadFade??1,trackB:proj.trackB,envB:proj.envB,fog:fogTune()||proj.fog||fogOn||undefined,nofog:proj.fx?.fog===false&&!!fxOf().fog});
   // swapped road pictures can be larger than the track's own, which the plan cannot know: build once more with that much less room for the scenery
   if(!less&&p.plan&&r.bytes>PIC_MAX)return raceBuild(size,go,r.bytes-PIC_MAX+40000);
