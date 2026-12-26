@@ -1,5 +1,12 @@
 # What's new
 
+## 0.0.9
+
+- All 34 new themes have a road of their own: one long drawn picture with plates, lights, markings and wear, laid along the whole track instead of a small tile stamped over and over.
+- Their guard walls, side walls, stonework, metal, rock, bark and ground are redrawn to match.
+- Four arrows above the Ride button move the ride camera up, down, left and right in small steps; the button in the middle puts it back. It stays set for the next ride, and the actions can get hotkeys in the settings.
+- Road styles cover more pieces of custom tracks with high side walls.
+
 ## 0.0.8
 
 - Road styles are built like the real roads: glass, gratings, moving water and the girders below come along, instead of one flat picture. The new Road build menu switches back to the flat picture, which needs the least memory.
