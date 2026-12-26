@@ -1,11 +1,11 @@
 // Custom tracks made with Manifold (Raphael Tetreault's track editor): three standard game files, COLI_COURSEnn, stnn.gma and stnn.tpl.
-// Inside the Studio each one gets a number of its own (50 to 69), so it never mixes with your work on the game's tracks.
+// Inside the Studio each one gets a number of its own (50 to 69, then 200 to 249), so it never mixes with your work on the game's tracks.
 // Only an export gives it the number of the track it replaces (its "slot").
 (function(root){'use strict';
-const FIRST=50,LAST=69;
+const NUMBERS=[...Array(20).keys()].map(i=>50+i).concat([...Array(50).keys()].map(i=>200+i)),letters=n=>+n<200?String.fromCharCode(47+ +n):String.fromCharCode(98+Math.floor((n-200)/26),97+(n-200)%26);
 const own=CAT=>CAT.courses.filter(c=>!c.slot);
 // a track that came with its own background: the files bg.gma and bg.tpl beside it, called bg_mut_mod_a (track 50) to bg_mut_mod_t in the Studio; the part before _mod_ is its venue
-const backName=(bg,n)=>`${bg}_mod_${String.fromCharCode(47+ +n)}`;
+const backName=(bg,n)=>`${bg}_mod_${letters(n)}`;
 function merge(CAT,list){for(const c of CAT.courses)if(c.slot){delete CAT.tex['st'+c.n];if(c.bg!==c.home)delete CAT.tex[c.bg];delete CAT.light[c.n]}CAT.courses=own(CAT);for(const c of list){const s=CAT.courses.find(q=>q.n===c.slot),v=CAT.courses.find(q=>!q.slot&&q.bg===c.bg);if(!s||!v)continue;const same=s.bg===c.bg,bg=c.back?backName(c.bg,c.n):c.bg;if(c.back)CAT.tex[bg]={...CAT.tex[c.bg],...c.backtex};CAT.courses.push({n:c.n,name:c.name,author:c.author||'',bg,home:c.bg,venue:v.venue,slot:c.slot,on:!!c.on,like:same?null:v.n});CAT.tex['st'+c.n]=c.tex||{};CAT.light[c.n]=same?CAT.light[c.slot]:root.FXS.lend(CAT.light[v.n])}return CAT}
 // The minimap: the game's cameras all look at the track from above at an angle, with a 30 degree view the track fills to about 92 %.
 function camera(P){const F=30,t=Math.tan(F*Math.PI/360),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];let best=null;
@@ -36,14 +36,14 @@ const sha=async(w,h,px)=>{const a=new TextEncoder().encode(w+','+h),b=new Uint8A
 async function study(CAT,f,bgOf){const GX=root.GX;let co,M;try{co=GX.coli(f.coli);M=GX.gma(f.gma)}catch{throw Error('These are not F-Zero GX track files the Studio can read.')}
   if(!co.objs.length||!co.path.length||!M.length)throw Error('These are not F-Zero GX track files the Studio can read. Tracks for F-Zero AX do not work.');
   const P=root.SWAP.course('50','st50','bg',{gma:f.gma,tpl:f.tpl},{gma:f.gma,tpl:f.tpl},f.coli).P;if(P.length<10||P.some(p=>p.p.some(x=>!Number.isFinite(x))))throw Error('The road of this track could not be read.');
-  const T=GX.tpl(f.tpl),by={},tex={},road=new Set;for(const k in CAT.tex)if(!/^st[56]\d$/.test(k))for(const i in CAT.tex[k])by[CAT.tex[k][i][3]]??=CAT.tex[k][i];
+  const T=GX.tpl(f.tpl),by={},tex={},road=new Set;for(const k in CAT.tex)if(!/^st(?:[56]\d|2\d\d)$/.test(k))for(const i in CAT.tex[k])by[CAT.tex[k][i][3]]??=CAT.tex[k][i];
   for(const m of M)for(const h of GX.meshes(f.gma,m))for(const l of h.layers){if(!T[l.tex]||T[l.tex].empty)throw Error('The textures (.tpl) do not belong to these models (.gma).');if(/-#\d+\.\d+$/.test(m.name))road.add(l.tex)}
   for(const x of T){if(x.empty)continue;const h=await sha(x.w,x.h,GX.decode(f.tpl,x)),k=by[h];tex[x.i]=k?[k[0],k[1],k[2],h]:road.has(x.i)?['Road texture '+x.i,'Track surface and structure','',h]:['Custom texture '+x.i,'Other','',h]}
   const st=new Set(M.map(m=>m.name)),need=new Set(co.objs.flatMap(o=>o.names.filter(n=>n&&!st.has(n)))),bgs=[...new Set(own(CAT).filter(c=>+c.n<37).map(c=>c.bg))],has={},score={};
-  await Promise.all(bgs.map(async b=>{has[b]=new Set(GX.gma((await bgOf(b)).gma).map(m=>m.name))}));for(const b of bgs){score[b]=0;for(const[L,w]of[[need,3],[st,1]])for(const n of L){const k=bgs.filter(q=>has[q].has(n)).length;if(k&&has[b].has(n))score[b]+=w/k}}
+  await Promise.all(bgs.map(async b=>{has[b]=new Set(GX.gma((await bgOf(b)).gma).map(m=>m.name))}));for(const b of bgs){score[b]=0;for(const[L,w]of[[need,3],[st,1]])for(const n of L){const k=bgs.filter(q=>has[q].has(n)).length;if(k&&has[b].has(n))score[b]+=w/k}}/* a track that takes nothing from a background belongs to the venue it was made for */if(![...need].some(n=>bgs.some(b=>has[b].has(n))))for(const b of bgs)score[b]=0;
   return{tex,score,known:Object.values(tex).filter(t=>by[t[3]]).length,textures:Object.keys(tex).length}}
 // the pictures of a track's own background that differ from its venue's: known ones keep their name
-async function backTex(CAT,tpl,bg){const GX=root.GX,by={},out={};for(const k in CAT.tex)if(!/^st[56]\d$|_mod_/.test(k))for(const i in CAT.tex[k])by[CAT.tex[k][i][3]]??=CAT.tex[k][i];for(const x of GX.tpl(tpl)){if(x.empty)continue;const h=await sha(x.w,x.h,GX.decode(tpl,x)),was=CAT.tex[bg]?.[x.i];if(was?.[3]===h)continue;const k=by[h];out[x.i]=k?[k[0],k[1],k[2],h]:['Background picture '+x.i+' of this track',was?.[1]||'Other',was?.[2]||'',h]}return out}
+async function backTex(CAT,tpl,bg){const GX=root.GX,by={},out={};for(const k in CAT.tex)if(!/^st(?:[56]\d|2\d\d)$|_mod_/.test(k))for(const i in CAT.tex[k])by[CAT.tex[k][i][3]]??=CAT.tex[k][i];for(const x of GX.tpl(tpl)){if(x.empty)continue;const h=await sha(x.w,x.h,GX.decode(tpl,x)),was=CAT.tex[bg]?.[x.i];if(was?.[3]===h)continue;const k=by[h];out[x.i]=k?[k[0],k[1],k[2],h]:['Background picture '+x.i+' of this track',was?.[1]||'Other',was?.[2]||'',h]}return out}
 // Which files of a pick belong together: one track per folder and number
 const BACK=/^(?:(.*)\/)?(bg_[a-z_]+|t\d\d)(\.gma|\.tpl)(\.lz)?$/i,rootOf=d=>(d||'').replace(/(^|\/)(stage|bg)$/i,'');
 const NAME=/^(?:(.*)\/)?(COLI_COURSE|st)(\d\d)(\.gma|\.tpl)?(\.lz)?$/i;
@@ -58,4 +58,4 @@ async function unzip(b){const v=new DataView(b.buffer,b.byteOffset,b.byteLength)
 const lfs=b=>b.length<400&&new TextDecoder().decode(b.subarray(0,40)).startsWith('version https://git-lfs');
 // one file of a track, unpacked: the packed copy, or the plain one when the packed copy is missing or only a GitHub placeholder
 async function load(pair){let why;for(const[i,f]of[[0,pair[0]],[1,pair[1]]]){if(!f)continue;const b=await f.read();if(lfs(b)){why='“'+f.path.split('/').pop()+'” is only GitHub’s placeholder, not the real file. Open the file on GitHub and use its download button.';continue}if(i)return b;try{return root.GX.unlz(b)}catch{why='“'+f.path.split('/').pop()+'” could not be unpacked.'}}throw Error(why)}
-const api={FIRST,LAST,backName,backTex,merge,own,camera,drawMap,addMap,tables,study,sort,title,unzip,load,lfs};if(typeof module!=='undefined')module.exports=api;else root.CUST=api})(typeof self!=='undefined'?self:globalThis);
+const api={NUMBERS,letters,backName,backTex,merge,own,camera,drawMap,addMap,tables,study,sort,title,unzip,load,lfs};if(typeof module!=='undefined')module.exports=api;else root.CUST=api})(typeof self!=='undefined'?self:globalThis);

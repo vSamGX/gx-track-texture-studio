@@ -9,7 +9,7 @@ async function raceBuild(size,go=work,less=0){
   const r=await go({op:'build',size,own:false,st,bg:cur.bg,plan:pl,extra:less,skyLit:false,rep,fades:expand(),roadFade:proj.roadFade??1,trackB:proj.trackB,envB:proj.envB,mood:proj.mood,fog:fogTune()||proj.fog||fogOn||undefined,nofog:proj.fx?.fog===false&&!!fxOf().fog});
   // swapped road pictures can be larger than the track's own, which the plan cannot know: build once more with that much less room for the scenery
   if(!less&&p.plan&&r.bytes>PIC_MAX)return raceBuild(size,go,r.bytes-PIC_MAX+40000);
-  return{...r,lay:p.plan?.lay||[],scen:scenN(pl),bytes:r.bytes-less,cut:p.plan?.trimmed?.length||0,bgLost:/_mod_[a-t]$/.test(cur.bg)||Object.keys(F[cur.bg].edits).length>0&&Object.keys(r.out).some(k=>k.startsWith('bg/'))}}
+  return{...r,lay:p.plan?.lay||[],scen:scenN(pl),bytes:r.bytes-less,cut:p.plan?.trimmed?.length||0,bgLost:/_mod_[a-z]{1,2}$/.test(cur.bg)||Object.keys(F[cur.bg].edits).length>0&&Object.keys(r.out).some(k=>k.startsWith('bg/'))}}
 const scenN=p=>p?p.add.filter(a=>!a.sky&&!a.own&&!a.syn).length:0;
 // tracks Piconet refuses, whatever is changed on them
 const picNo=()=>{const N=+slotOf(cur.n);return cur.like?`Piconet always shows the venue of the track number it loads, and ${baseName(cur.slot)} is not a ${cur.venue} track.`:cur.bg==='bg_rai'?'Piconet cannot load Phantom Road.':N===36?'Piconet cannot load Sonic Oval.':N>36?'Piconet cannot load story mode tracks.':null};
@@ -23,7 +23,7 @@ const raceName=()=>(proj.title||cur.name).normalize('NFKD').replace(/[^A-Za-z0-9
 const picAsk=text=>new Promise(ok=>{let yes=false;$('#busy').hidden=true;const d=dialog(el('h2',{textContent:'It will look different in Piconet'}),el('p',{textContent:text}),el('p',{className:'dim',textContent:'There is less room in Piconet than in the real game, because it also loads the game’s own background. An export for the game, or a test in Dolphin, shows the track as you see it here.'}),el('div',{className:'row'},el('button',{type:'button',className:'p',textContent:'Race anyway',onclick:()=>{yes=true;d.close()}}),el('button',{textContent:'Cancel'})));d.addEventListener('close',()=>ok(yes),{once:true})});
 async function raceGo(laps,cpu){
   cancelDraft();await sync();await flushStore();if(showOrig){$('#orig').click();await new Promise(r=>setTimeout(r,50));while(!$('#busy').hidden)await new Promise(r=>setTimeout(r,100))}
-  const b=$('#race'),busy=$('#busy');b.disabled=true;let r;const name=raceName(),n=slotOf(cur.n),as=k=>k.replace(/^stage\/(st|COLI_COURSE)\d\d/,(_,a)=>`stage/${a}${n}`);
+  const b=$('#race'),busy=$('#busy');b.disabled=true;let r;const name=raceName(),n=slotOf(cur.n),as=k=>k.replace(/^stage\/(st|COLI_COURSE)\d{2,3}/,(_,a)=>`stage/${a}${n}`);
   try{busy.hidden=false;busy.textContent='Building the track for Piconet…';r=await raceBuild();
     const say=picSay(r);if(say.lvl==='bad')throw Error(say.text);if(say.lvl==='warn'&&!await picAsk(say.text)){return}
     await api('POST','api/piconet/clear',{n});for(const k in r.out)if(k.startsWith('stage/'))await api('PUT',`piconet/${n}/${as(k)}.lz`,r.out[k]);

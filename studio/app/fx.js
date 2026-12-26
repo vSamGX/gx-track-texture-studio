@@ -16,7 +16,7 @@ const FX={
  glare:{bit:10,name:'Sun glare',at:[[0xdc36c,0x48027bed],[0xdaae0,0x48029479]],bg:/^bg_for$|^bg_big/},
  green:{bit:11,name:'Green light over the screen in tunnels',at:[[0xdc374,0x48000389]],bg:/^bg_for$/}};
 // a custom track's own background counts as its venue's
-const home=b=>(b||'').replace(/_mod_[a-t]$/,''),list=q=>(c=>Object.keys(FX).filter(k=>FX[k].on?FX[k].on(c):FX[k].bg.test(c.bg)))({...q,bg:home(q.bg)});
+const home=b=>(b||'').replace(/_mod_[a-z]{1,2}$/,''),list=q=>(c=>Object.keys(FX).filter(k=>FX[k].on?FX[k].on(c):FX[k].bg.test(c.bg)))({...q,bg:home(q.bg)});
 // ---- switching an effect ON for a track whose background never had it. These need nothing from their own track: the
 // game's routines get a private block of memory (added to the background's own) and the textures every track shares.
 const CAN=['rain','flash','spark','mote','comet','dust','glow','tint'],ONTINT={amb:[180,105,80],col:[85,70,64]};

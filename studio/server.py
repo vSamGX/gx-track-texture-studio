@@ -6,7 +6,7 @@ import glob, http.server, io, json, os, re, shutil, struct, subprocess, sys, tem
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = int(os.environ.get('PORT') or 8377)
 SET = os.path.join(HERE, 'settings.json'); DEF = {'game': '', 'editor': '', 'piconet': '', 'dolphin': ''}
 P = lambda *a: os.path.join(HERE, *a)
-BASE = r'(?:st\d\d|bg_[a-z_]+)'; STEM = r'(?:st\d\d@' + BASE + r'|st\d\d|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon'}
+BASE = r'(?:st\d{2,3}|bg_[a-z_]+)'; STEM = r'(?:st\d{2,3}@' + BASE + r'|st\d{2,3}|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon'}
 def settings():
     s = dict(DEF)
     try: s.update(json.load(open(SET, encoding='utf-8')))
@@ -243,11 +243,11 @@ def region(game):
     except (ValueError, OSError, zlib.error, struct.error): return ''
 def original(kind, name):
     """Copy a game file into originals/ the first time it is used, so 'original' stays original even after you copy an export into the game."""
-    own = re.fullmatch(r'(?:st|COLI_COURSE)([56]\d)(?:\.\w+)*', name)
+    own = re.fullmatch(r'(?:st|COLI_COURSE)([56]\d|2\d\d)(?:\.\w+)*', name)
     if own: return P('custom', own[1], name) if os.path.isfile(P('custom', own[1], name)) else None
-    own = re.fullmatch(r'bg_[a-z_]+_mod_([a-t])\.((?:gma|tpl)\.lz)', name)  # a custom track's own background
+    own = re.fullmatch(r'bg_[a-z_]+_mod_([a-t]|[b-c][a-z])\.((?:gma|tpl)\.lz)', name)  # a custom track's own background
     if own:
-        f = P('custom', str(ord(own[1]) - 47), 'bg.' + own[2]); return f if os.path.isfile(f) else None
+        f = P('custom', str(next((n for n in CUSTOMS if letters(n) == own[1]), 0)), 'bg.' + own[2]); return f if os.path.isfile(f) else None
     dst = P('originals', kind, name)
     if not os.path.exists(dst):
         b = game_file(settings()['game'], (kind + '/' if kind else '') + name)
@@ -285,9 +285,11 @@ def parts(st, bg):
     for f in (os.listdir(P('projects')) if os.path.isdir(P('projects')) else []):
         if f.endswith('.json') and own(f[:-5]): out.append('projects/' + f)
     return sorted(out)
+CUSTOMS = [*range(50, 70), *range(200, 250)]
+def letters(n): return chr(47 + n) if n < 200 else chr(98 + (n - 200) // 26) + chr(97 + (n - 200) % 26)
 def own_bg(st):
     """The name one track's own background edits are kept under, so they never show on the venue's other tracks."""
-    n = int(st[2:]); return 'bg_custom_' + chr(47 + n) if n >= 50 else 'bg_own_' + chr(97 + n // 10) + chr(97 + n % 10)
+    n = int(st[2:]); return 'bg_custom_' + letters(n) if n >= 50 else 'bg_own_' + chr(97 + n // 10) + chr(97 + n % 10)
 def projects():
     out = {}
     for f in (os.listdir(P('projects')) if os.path.isdir(P('projects')) else []):
@@ -332,7 +334,7 @@ def models():
     """Models the user imported, one folder each in models/, with the tracks that use them."""
     out = []; use = {}
     for f in (os.listdir(P('projects')) if os.path.isdir(P('projects')) else []):
-        if re.fullmatch(r'st\d\d\.json', f):
+        if re.fullmatch(r'st\d{2,3}\.json', f):
             for m in used_models(f): use.setdefault(m, []).append(f[2:4])
     for d in (os.listdir(P('models')) if os.path.isdir(P('models')) else []):
         if not re.fullmatch(MODEL, d) or not all(os.path.isfile(P('models', d, x)) for x in ('model.gma.lz', 'model.tpl.lz', 'info.json')): continue
@@ -385,9 +387,9 @@ def convert(d, name):
     with open(dst, 'rb') as f: return f.read()
 CONVERT = threading.Lock()
 def customs():
-    """Imported tracks. Each has its own folder custom/50 to custom/69; one without info.json was never finished."""
+    """Imported tracks. Each has its own folder custom/50 to custom/69, then custom/200 to custom/249; one without info.json was never finished."""
     out = []
-    for n in range(50, 70):
+    for n in CUSTOMS:
         try:
             with open(P('custom', str(n), 'info.json'), encoding='utf8') as f: j = json.load(f)
             if all(os.path.isfile(P('custom', str(n), x % n)) for x in ('st%d.gma.lz', 'st%d.tpl.lz', 'COLI_COURSE%d.lz')): out.append({**j, 'n': str(n)})
@@ -397,7 +399,7 @@ def custom_parts(n):
     n = str(n); out = [('custom', n)] if os.path.isdir(P('custom', n)) else []
     for k in ('edits', 'projects', 'saves'):
         for f in (os.listdir(P(k)) if os.path.isdir(P(k)) else []):
-            if re.match(r'(?:st%s(?![0-9])|bg_custom_%s(?![a-z_]))' % (n, chr(47 + int(n))), f): out.append((k, f))
+            if re.match(r'(?:st%s(?![0-9])|bg_custom_%s(?![a-z_]))' % (n, letters(int(n))), f): out.append((k, f))
     return out
 def custom_info(old, j):
     new = {k: j[k] for k in ('n', 'name', 'slot', 'bg', 'tex', 'on', 'back', 'backtex', 'author') if k in j}
@@ -405,7 +407,7 @@ def custom_info(old, j):
     r = {**old, **new}
     if not isinstance(r.get('name'), str) or not r['name'].strip() or not re.fullmatch(r'(?:0[1-9]|[12]\d|3[0-6])', str(r.get('slot'))) or not re.fullmatch(BG, str(r.get('bg'))) or not isinstance(r.get('tex'), dict) or not isinstance(r.get('back', False), bool) or not isinstance(r.get('backtex', {}), dict): raise ValueError('bad custom track')
     r['name'] = r['name'][:80]; r['author'] = str(r.get('author') or '').strip()[:60]; return r
-TRACK = r'st\d\d'; BG = r'bg_[a-z_]+'
+TRACK = r'st\d{2,3}'; BG = r'bg_[a-z_]+'
 MENU = r'bmp_e/(?:stg/bmp_stg_[a-z]{3}\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|bmp_view\.tpl\.lz)'; MADE = r'bmp_e/(?:stg/gxs_stg_\d\d\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|gxs_view_\d\d\.tpl\.lz)|fze\.sel\.rel'
 OUTS = r'stage/(?:st\d\d\.(?:tpl|gma)|COLI_COURSE\d\d)\.lz|bg/(?:t\d\d|bg_[a-z_]+)\.(?:tpl|gma)\.lz|enemy_line/line__\.bin|' + MADE
 def mod_info(z):
@@ -454,7 +456,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if path == '/api/favorites': return self.send(200, open(P('favorites.json'), 'rb').read() if os.path.isfile(P('favorites.json')) else {})
             q = re.fullmatch('/projects/(' + STEM + r')\.json', path)
             if q: f = P('projects', q[1] + '.json'); return self.send(200, open(f, 'rb').read() if os.path.isfile(f) else {})
-            q = re.fullmatch(r'/api/saves/(st\d\d)', path)
+            q = re.fullmatch(r'/api/saves/(st\d{2,3})', path)
             if q: return self.send(200, saves(q[1]))
             if path == '/api/projects': return self.send(200, projects())
             if path == '/api/mods': return self.send(200, mods())
@@ -465,7 +467,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 g = settings()['game']; f = dolphin(); return self.send(200, {'path': f, 'all': [x for x in dict.fromkeys([*DOLPHINS, f]) if x], 'boot': bool(found(g) and bootable(g))})
             if path == '/api/piconet':
                 f = piconet(); return self.send(200, {'path': f, 'open': bool(f) and running(f)})
-            q = re.fullmatch(r'/game/(stage|bg)/(' + BASE + r'\.(?:gma|tpl)\.lz|COLI_COURSE\d\d\.lz)', path)
+            q = re.fullmatch(r'/game/(stage|bg)/(' + BASE + r'\.(?:gma|tpl)\.lz|COLI_COURSE\d{2,3}\.lz)', path)
             if q:
                 m_ = re.fullmatch('(' + MODEL + r')\.((?:gma|tpl)\.lz)', q[2])
                 if m_:
@@ -476,8 +478,8 @@ class H(http.server.BaseHTTPRequestHandler):
             q = re.fullmatch('/game/(?:(' + MENU + ')|(fze\\.sel\\.rel))', path)
             if q:
                 k = path[6:]; f = original(*(k.rsplit('/', 1) if '/' in k else ('', k))); return self.send(200, open(f, 'rb').read(), 'application/octet-stream') if f else self.send(404, {'error': 'File not found in the game: ' + k})
-            if path == '/api/thumbs': return self.send(200, {f[:-4]: int(os.stat(P('thumbs', f)).st_mtime) for f in (os.listdir(P('thumbs')) if os.path.isdir(P('thumbs')) else []) if re.fullmatch(r'[tm]\d\d\.jpg', f)})
-            q = re.fullmatch(r'/thumbs/([tm]\d\d)\.jpg', path)
+            if path == '/api/thumbs': return self.send(200, {f[:-4]: int(os.stat(P('thumbs', f)).st_mtime) for f in (os.listdir(P('thumbs')) if os.path.isdir(P('thumbs')) else []) if re.fullmatch(r'[tm]\d{2,3}\.jpg', f)})
+            q = re.fullmatch(r'/thumbs/([tm]\d{2,3})\.jpg', path)
             if q: f = P('thumbs', q[1] + '.jpg'); return self.send(200, open(f, 'rb').read(), 'image/jpeg') if os.path.isfile(f) else self.send(404, {'error': 'no picture yet'})
             if path == '/api/exported': return self.send(200, sorted(os.path.relpath(os.path.join(r, f), P('export')).replace(os.sep, '/') for r, _, fs in os.walk(P('export')) for f in fs))
             q = re.fullmatch('/edits/(' + STEM + r')/(\d{3})\.png', path)
@@ -501,14 +503,14 @@ class H(http.server.BaseHTTPRequestHandler):
         if m == 'PUT' and q:
             if not isinstance(json.loads(data), dict): return self.send(400, {'error': 'bad settings'})
             write(P('projects', q[1] + '.json'), data); return self.send(200, {})
-        q = re.fullmatch(r'/thumbs/([tm]\d\d)\.jpg', path)
+        q = re.fullmatch(r'/thumbs/([tm]\d{2,3})\.jpg', path)
         if m == 'PUT' and q:
             if data[:2] != b'\xff\xd8' or len(data) > 400000: return self.send(400, {'error': 'not a picture'})
             write(P('thumbs', q[1] + '.jpg'), data); return self.send(200, {})
         q = re.fullmatch(r'/api/saves/(save|open|clear|delete|history)', path)
         if m == 'POST' and q:
             j = json.loads(data); st, i = j.get('track', ''), str(j.get('id') or '')
-            if not re.fullmatch(r'st\d\d', st) or (i and not re.fullmatch(ID, i)): return self.send(400, {'error': 'bad request'})
+            if not re.fullmatch(r'st\d{2,3}', st) or (i and not re.fullmatch(ID, i)): return self.send(400, {'error': 'bad request'})
             bg = own_bg(st)
             with LOCK:
                 if q[1] == 'history':
@@ -566,7 +568,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if m == 'DELETE' and q:  # a track that no longer needs its own background file
             if os.path.isfile(P('export', 'bg', q[1])): os.remove(P('export', 'bg', q[1]))
             return self.send(200, {})
-        q = re.fullmatch(r'/export/(stage|bg)/(' + BASE + r'\.(?:tpl|gma)\.lz|COLI_COURSE\d\d\.lz)', path)
+        q = re.fullmatch(r'/export/(stage|bg)/(' + BASE + r'\.(?:tpl|gma)\.lz|COLI_COURSE\d{2,3}\.lz)', path)
         if m == 'PUT' and q: write(P('export', *q.groups()), data); return self.send(200, {'bytes': len(data)})
         if m == 'PUT' and path == '/export/enemy_line/line__.bin': write(P('export', 'enemy_line', 'line__.bin'), data); return self.send(200, {'bytes': len(data)})
         if m == 'PUT' and re.fullmatch('/export/(?:' + MADE + ')', path): write(P('export', *path[8:].split('/')), data); return self.send(200, {'bytes': len(data)})
@@ -675,17 +677,17 @@ class H(http.server.BaseHTTPRequestHandler):
             finally: shutil.rmtree(d, ignore_errors=True)
         if m == 'POST' and path == '/api/custom/new':  # a free number, with nothing of an earlier track left on it
             with LOCK:
-                n = next((n for n in range(50, 70) if not custom_parts(n)), None)
-                if n is None: return self.send(400, {'error': 'There is room for 20 custom tracks. Remove one first.'})
+                n = next((n for n in CUSTOMS if not custom_parts(n)), None)
+                if n is None: return self.send(400, {'error': 'There is room for 70 custom tracks. Remove one first.'})
                 os.makedirs(P('custom', str(n)))
                 for k in 'tm':
                     if os.path.isfile(P('thumbs', '%s%d.jpg' % (k, n))): os.remove(P('thumbs', '%s%d.jpg' % (k, n)))
             return self.send(200, {'n': str(n)})
-        q = re.fullmatch(r'/api/custom/([56]\d)/((?:st\1\.(?:gma|tpl)|bg\.(?:gma|tpl)|COLI_COURSE\1)\.lz)', path)
+        q = re.fullmatch(r'/api/custom/([56]\d|2\d\d)/((?:st\1\.(?:gma|tpl)|bg\.(?:gma|tpl)|COLI_COURSE\1)\.lz)', path)
         if m == 'PUT' and q:
             if not os.path.isdir(P('custom', q[1])) or os.path.exists(P('custom', q[1], 'info.json')): return self.send(400, {'error': 'bad request'})
             write(P('custom', q[1], q[2]), data); return self.send(200, {})
-        q = re.fullmatch(r'/api/custom/([56]\d)/info\.json', path)
+        q = re.fullmatch(r'/api/custom/([56]\d|2\d\d)/info\.json', path)
         if m == 'PUT' and q:
             with LOCK:
                 f = P('custom', q[1], 'info.json')
@@ -703,7 +705,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.send(200, {})
         if m == 'POST' and path == '/api/custom/remove':  # moved aside with its edits and saves, not destroyed
             n = str(json.loads(data).get('n'))
-            if not re.fullmatch(r'[56]\d', n): return self.send(400, {'error': 'bad request'})
+            if not re.fullmatch(r'[56]\d|2\d\d', n): return self.send(400, {'error': 'bad request'})
             with LOCK:
                 to = 'custom_%s_%d' % (n, time.time_ns() // 1000000)
                 for k, f in custom_parts(n): os.makedirs(P('reverted', to, k), exist_ok=True); os.replace(P(k, f), P('reverted', to, k, f))

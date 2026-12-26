@@ -1,5 +1,16 @@
 # What's new
 
+## 0.5.1
+
+- **Themes are built from the scenery of the original tracks.** Every theme now uses the objects its venue has, with parts that belong together kept together: the light beams sit on their orbs, towers stand under their plants, cars fly where you can see them.
+- One stadium around a small track, placed so that it does not cut into the road. Aeropolis is crowded again and hides the undersides of its buildings.
+- Fixed: a hole in the desert floor and pyramids in the sky.
+- Fixed: gaps between a borrowed road or guard rail and the edge of the track.
+- Fixed: surfaces that lay exactly on top of each other and flickered.
+- **Current Track** button in the object list and in the texture catalog: shows only what belongs to the track you are editing.
+- Room for 70 custom tracks instead of 20. A custom track that is too big for the console gets its largest pictures halved when you export it.
+- Objects you moved yourself stay where you put them.
+
 ## 0.5.0
 
 - **Undo and redo for everything** on a track (Ctrl+Z, Ctrl+Y), with a list of every step under the clock.

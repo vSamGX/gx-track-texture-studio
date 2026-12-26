@@ -6,10 +6,10 @@ const plainVal=(k,v)=>v===undefined||v===null||v===''||v===false||(['dens','trac
 // which tracks differ from the game: number -> true
 async function changedTracks(){const[P,E]=await Promise.all([api0('GET','api/projects').then(r=>r.json()),api0('GET','api/edits').then(r=>r.json())]),has={},K=Object.keys(E).map(k=>k.split('/')[0]);for(const c of CAT.courses){const st='st'+c.n,bg=ownBgName(c.n);if(c.slot||K.some(d=>d===st||d===bg||d.startsWith(st+'@'))||[st,bg].some(f=>P[f]&&Object.entries(P[f]).some(([k,v])=>!plainVal(k,v))))has[c.n]=true}return has}
 // the game files of the open track, under the names the game uses
-async function buildOpen(on){const st=files[0],S=slotOf(cur.n),as=k=>cur.slot?k.replace(/^(stage\/(?:st|COLI_COURSE))\d\d/,(_,a)=>a+S):k,my=onMask(),fogOn=fogTune()||(addFog()?FXS.ADDFOG:null),OWN=await ownBg();
+async function buildOpen(on){const st=files[0],S=slotOf(cur.n),as=k=>cur.slot?k.replace(/^(stage\/(?:st|COLI_COURSE))\d{2,3}/,(_,a)=>a+S):k,my=onMask(),fogOn=fogTune()||(addFog()?FXS.ADDFOG:null),OWN=await ownBg();
   let pl=SWAP.applyObjs(await withAdds(plan),GX.coli(coliD),proj.objs,ownModel);if(pl&&fogOn)pl={...pl,fog:fogOn};
   const r=await work({op:'build',solo:!!cur.slot,own:OWN,st,bg:cur.bg,plan:pl,extra:FXS.extra(on,cur.bg)+slotRoom(),skyLit:!!(my&(1<<FXS.FX.flash.bit|1<<FXS.FX.glow.bit)),rep:repOf(),fades:expand(),roadFade:proj.roadFade??1,trackB:proj.trackB,envB:proj.envB,mood:proj.mood,fog:fogTune()||proj.fog||fogOn||undefined,nofog:proj.fx?.fog===false&&!!fxOf().fog});
-  const out={};for(const k in r.out)out[as(k).replace(/^bg\/t\d\d/,'bg/t'+S)]=r.out[k];
+  const out={};for(const k in r.out)out[as(k).replace(/^bg\/t\d{2,3}/,'bg/t'+S)]=r.out[k];
   if(cur.slot)for(const x of[`st${cur.n}.gma`,`st${cur.n}.tpl`,`COLI_COURSE${cur.n}`])out[as('stage/'+x)]??=await bin(`game/stage/${x}.lz`);
   // a changed background becomes this track's own file, so no other track of the venue changes with it
   const b=x=>`bg/${cur.bg}.${x}`,t=x=>`bg/t${S}.${x}`;if(OWN&&(cur.slot||out[b('gma')]||out[b('tpl')]))for(const x of['gma','tpl']){out[t(x)]??=out[b(x)]||await bin(`game/${b(x)}.lz`);delete out[b(x)]}
@@ -26,7 +26,7 @@ async function makeFiles(ns,first){await SETTLE();const home=cur.n,busy=$('#busy
 const urlOf=k=>/\.rel$|^bmp_e|^enemy_line/.test(k)?k:k+'.lz';
 async function exportGo(ns){const b=$('#exp');b.disabled=true;try{const was=await(await api0('GET','api/exported')).json(),{out,R,LIVE}=await makeFiles(ns),F2=Object.fromEntries(Object.entries(out).map(([k,v])=>[urlOf(k),v])),back=[];
     // files of these tracks that no longer need a change go back to the game's own; everything of tracks that are not ticked is moved aside
-    const S=new Set(R.map(r=>r.S)),mine=k=>{const q=/^stage\/(?:st|COLI_COURSE)(\d\d)/.exec(k);return q?S.has(q[1]):k==='enemy_line/line__.bin'||k==='fze.sel.rel'||k.startsWith('bmp_e/sstg/')};
+    const S=new Set(R.map(r=>r.S)),mine=k=>{const q=/^stage\/(?:st|COLI_COURSE)(\d{2,3})/.exec(k);return q?S.has(q[1]):k==='enemy_line/line__.bin'||k==='fze.sel.rel'||k.startsWith('bmp_e/sstg/')};
     for(const k of was)if(!F2[k]&&mine(k)){F2[k]=await bin('game/'+k);back.push(k)}
     if(!Object.keys(F2).length)return toast('Nothing on '+(ns.length>1?'these tracks':'this track')+' differs from the game’s own files.');
     await api0('POST','api/export/keep',{files:Object.keys(F2)});for(const k in F2)await api0('PUT','export/'+k,F2[k]);
