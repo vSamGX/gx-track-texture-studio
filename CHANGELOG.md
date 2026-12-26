@@ -1,5 +1,10 @@
 # What's new
 
+## 0.5.2
+
+- **The themes made with AI are now off by default.** The 42 extra themes, with their skies, objects, roads and textures, were made with Claude. They no longer appear in any list, catalog or random look until you tick **Include Claude Themes** under Settings. A track that already uses one keeps its look.
+- **Add whole structures.** Many big things in the game are made of several models, such as a stadium, an airship with its cargo or a tree with its leaves. "Add an object" now also offers them complete: one click places all parts together, and they move and turn as one.
+
 ## 0.5.1
 
 - **Themes are built from the scenery of the original tracks.** Every theme now uses the objects its venue has, with parts that belong together kept together: the light beams sit on their orbs, towers stand under their plants, cars fly where you can see them.
