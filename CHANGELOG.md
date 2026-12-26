@@ -1,5 +1,15 @@
 # What's new
 
+## 0.0.12
+
+- Swaps between the game's own tracks look like part of the game. Every track was checked with every venue from the driver's seat.
+- Fixed: in the real game the sky, sea or ground of a borrowed venue (Big Blue and Sand Ocean most of all) could be missing on parts of the lap, although the preview showed it. Please export such tracks again.
+- Each bend has something worth looking at straight ahead, past its outside, and the biggest landmarks stand around the track instead of in its middle.
+- Aeropolis is a dense city of towers, Big Blue's towers stand in the water and reach up to high roads, and Outer Space has asteroids, its rocket and its satellite.
+- Road textures match better: no more flat red or blue ceilings, undersides keep their own detail in the new colours, and ice, dirt and recharge strips always keep their look.
+- Lightning's light no longer turns other tracks almost black, and distant scenery fades into the haze later.
+- Fire Field's rocks have no black rim, the casino's signs and dominoes leave with the casino, and Sand Ocean's and night-time Big Blue's skies have no gap or seam.
+
 ## 0.0.11
 
 - The skies of all 34 new themes are redrawn: real layered clouds lit by the sun, clean colours, and far cities, spires, mountains or woods along the horizon where the theme has them.

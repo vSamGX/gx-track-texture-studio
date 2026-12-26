@@ -130,7 +130,7 @@ function lights(d,L){const v=new DataView(d.buffer,d.byteOffset,d.byteLength),T=
   const no=pc;v.setUint32(T+g,(0x40800000|no-g)>>>0);v.setUint32(T+z,(0x41820000|no-z)>>>0);D(32,3,1,8);tail();D(11,0,6,0);e(0x40820008);br(old[0]);br(old[1]);if(pc-OWN>980)throw Error('light code too long '+(pc-OWN));
   sites.forEach(a=>v.setUint32(T+a,(0x48000001|(start-a)&0x3fffffc)>>>0));return true}
 // the light a borrowed environment brings: never darker than the car and road can stand, and lamps become plain daylight
-const lend=l=>{const y=Math.max(...l.amb),k=y<70?70/y:1,f=l.fall?.5:1;return{amb:l.amb.map(x=>Math.min(255,Math.round(x*k))),col:l.col.map(x=>Math.round(x*f)),dir:l.dir}};
+const lend=l=>{const y=Math.max(...l.amb),k=y<115?115/y:1,f=l.fall?.5:1;return{amb:l.amb.map(x=>Math.min(255,Math.round(x*k))),col:l.col.map(x=>Math.round(x*f)),dir:l.dir}};
 // what the viewer and the game show for one track: its own light, or the borrowed one with the light switches applied
 const flat=(l,add)=>({amb:add?ONTINT.amb:l.amb,col:add?ONTINT.col:l.fall?l.col.map(x=>Math.round(x*.5)):l.col,dir:l.dir});
 const lit=(own,env,fx,add)=>{if(!env)return null;const l=lend(env);return fx?.tint===false?{...l,amb:grey(l.amb),col:grey(l.col)}:add?{...l,amb:ONTINT.amb,col:ONTINT.col}:l};
