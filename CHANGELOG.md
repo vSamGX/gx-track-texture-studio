@@ -1,5 +1,11 @@
 # What's new
 
+## 0.1.1
+
+- Whole theme also changes the road style and the guard rails to those of that track, or of another track in the same venue. Where they do not fit, the track keeps its own, and the lists show what is really there.
+- Custom tracks are sorted by their creator.
+- Fixed: the name of the texture catalog button was cut off.
+
 ## 0.1.0
 
 - The first version shared on GameBanana. The program is the same as 0.0.15.
