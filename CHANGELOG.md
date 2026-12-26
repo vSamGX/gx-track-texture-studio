@@ -1,5 +1,18 @@
 # What's new
 
+## 0.5.3
+
+Fixes from a check of all 523 swaps between the original tracks.
+
+- **Weather goes with the scenery.** Rain, lightning, meteors and embers of a track now stop when it moves to a venue without them, and start in one that has them. Your own choice under Effects still wins.
+- **"Only the blocks" covers the whole track.** Pipes, half pipes and steep curves now get blocks too instead of the flowing road.
+- **Sand Ocean on long tracks:** the dunes lie close under the road and the desert is full of rocks and pyramids. No more black band on the horizon, no more rock arches in the air.
+- **Road colours match the theme.** Light strips and shiny parts of a road no longer keep a clashing colour of the old venue.
+- Fixed: Story 4's lamps as pale squares, Story 5's buildings in flat red, Story 8's lava whirlpool in many copies, plain grey towers right beside the road in Mute City.
+- **Fixed a freeze:** Story chapter 8 with another environment could stop the game while loading. The memory meter now knows that this track has less room.
+- Fixed: glowing roads that turned almost white.
+- Fixed: solid walls and the blocks of Slim-line Slits now wear a wall picture that fits the venue.
+
 ## 0.5.2
 
 - **The themes made with AI are now off by default.** The 42 extra themes, with their skies, objects, roads and textures, were made with Claude. They no longer appear in any list, catalog or random look until you tick **Include Claude Themes** under Settings. A track that already uses one keeps its look.

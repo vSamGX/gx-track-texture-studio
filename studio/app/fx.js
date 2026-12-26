@@ -17,6 +17,10 @@ const FX={
  green:{bit:11,name:'Green light over the screen in tunnels',at:[[0xdc374,0x48000389]],bg:/^bg_for$/}};
 // a custom track's own background counts as its venue's
 const home=b=>(b||'').replace(/_mod_[a-z]{1,2}$/,''),list=q=>(c=>Object.keys(FX).filter(k=>FX[k].on?FX[k].on(c):FX[k].bg.test(c.bg)))({...q,bg:home(q.bg)});
+// the weather belongs to the environment: a track in another venue's surroundings has that venue's, unless someone chose otherwise.
+// q = the track, p = its project, e = {n,bg} of the environment (nothing for a style of the Studio's own). Gives p.fx with those answers filled in
+const WEATHER=['rain','flash','zap','spark','dust','comet','mote','glow','lamp','glare','green'];
+const eff=(q,p,e)=>{const o={...(p?.fx||{})};if(!p?.env||p.kept)return o;const own=list(q),th=e?list({light:{amb:[0],col:[0]},...e}):[];for(const k of WEATHER){if(k in o)continue;if(own.includes(k)&&!th.includes(k))o[k]=false;else if(!own.includes(k)&&th.includes(k)&&CAN.includes(k))o[k]=true}return o};
 // ---- switching an effect ON for a track whose background never had it. These need nothing from their own track: the
 // game's routines get a private block of memory (added to the background's own) and the textures every track shares.
 const CAN=['rain','flash','spark','mote','comet','dust','glow','tint'],ONTINT={amb:[180,105,80],col:[85,70,64]};
@@ -131,7 +135,7 @@ function lights(d,L){const v=new DataView(d.buffer,d.byteOffset,d.byteLength),T=
   const no=pc;v.setUint32(T+g,(0x40800000|no-g)>>>0);v.setUint32(T+z,(0x41820000|no-z)>>>0);D(32,3,1,8);tail();D(11,0,6,0);e(0x40820008);br(old[0]);br(old[1]);if(pc-OWN>980)throw Error('light code too long '+(pc-OWN));
   sites.forEach(a=>v.setUint32(T+a,(0x48000001|(start-a)&0x3fffffc)>>>0));return true}
 // the light a borrowed environment brings: never darker than the car and road can stand, and lamps become plain daylight
-const lend=l=>{const y=Math.max(...l.amb),k=y<115?115/y:1,f=l.fall?.5:1;return{amb:l.amb.map(x=>Math.min(255,Math.round(x*k))),col:l.col.map(x=>Math.round(x*f)),dir:l.dir}};
+const lend=l=>{const sp=a=>(Math.max(...a)-Math.min(...a))/Math.max(...a,1);if(sp(l.amb)>.6&&sp(l.col)>.9){/* Story 5: a light meant for the inside of a burning tunnel turns whole buildings flat red */const g=(a,k)=>{const m=Math.max(...a)*.45;return a.map((x,i)=>Math.round((x+(m*(i===2?1.12:1)-x)*k)*.8))};l={...l,amb:g(l.amb,.85),col:g(l.col,.85)}}const y=Math.max(...l.amb),k=y<115?115/y:1,f=l.fall?.5:1;return{amb:l.amb.map(x=>Math.min(255,Math.round(x*k))),col:l.col.map(x=>Math.round(x*f)),dir:l.dir}};
 // what the viewer and the game show for one track: its own light, or the borrowed one with the light switches applied
 const flat=(l,add)=>({amb:add?ONTINT.amb:l.amb,col:add?ONTINT.col:l.fall?l.col.map(x=>Math.round(x*.5)):l.col,dir:l.dir});
 const lit=(own,env,fx,add)=>{if(!env)return null;const l=lend(env);return fx?.tint===false?{...l,amb:grey(l.amb),col:grey(l.col)}:add?{...l,amb:ONTINT.amb,col:ONTINT.col}:l};
@@ -183,4 +187,4 @@ class Fx{constructor(gl){this.gl=gl;const sh=(t,s)=>{const x=gl.createShader(t);
    if(on.rain)for(const e of this.S.rain.slice(0,Math.round(512*(tu.rain?.i??1)))){const m=add(c,f,13),p=e.p.map((x,k)=>wrap(x,m[k]-13,26)),d=dist(p);if(d<1.5)continue;const g=e.s,q=C.rain.map(x=>x*g);streak(p,[p[0],p[1]+.6,p[2]],.0016*d,[...q,.75],[...q.map(x=>x*.75),.6])}
    for(const n of['spark','mote'])if(on[n])for(const e of this.S[n])for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){const b=box(e.p,6),p=[b[0]+x*6,b[1]+y*6,b[2]+z*6],d=dist(p);if(d>10||d<.3)continue;const a=e.a*Math.min(1,d,10-d)*(.7+.3*Math.sin(e.t*.3+x));quad(p,2.6*e.z,[...C[n],a])}
    if(!A.length)return;gl.useProgram(this.P);gl.uniformMatrix4fv(this.vp,false,VP);gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.STREAM_DRAW);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,A.length/9);gl.depthMask(true);gl.bindVertexArray(null)}}
-const api={BASE,flat,cleanTune,hexOf,toHex,shade,shadeLight,shadeFog,FX,CAN,ONTINT,ADDNAME,ADDFOG,bitsOn,memory,extra,list,mask,grey,crypt,patch,line,ownBg,canOwn,lights,lend,lit,View:Fx};if(typeof module!=='undefined')module.exports=api;else root.FXS=api})(this);
+const api={BASE,flat,cleanTune,hexOf,toHex,shade,shadeLight,shadeFog,FX,CAN,ONTINT,ADDNAME,ADDFOG,bitsOn,eff,WEATHER,memory,extra,list,mask,grey,crypt,patch,line,ownBg,canOwn,lights,lend,lit,View:Fx};if(typeof module!=='undefined')module.exports=api;else root.FXS=api})(this);
