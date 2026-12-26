@@ -1,5 +1,5 @@
 // Favorites: starred textures and models, grouped by category. Kept on the server in favorites.json, so they are there on every track.
-let FAV={tex:[],obj:[]},favP=null;const favGet=()=>favP??=api('GET','api/favorites').then(r=>r.json()).then(j=>{FAV={tex:Array.isArray(j.tex)?j.tex:[],obj:Array.isArray(j.obj)?j.obj:[]}}).catch(e=>{favP=null;throw e});
+let FAV={tex:[],obj:[],themes:[]},favP=null;const favGet=()=>favP??=api('GET','api/favorites').then(r=>r.json()).then(j=>{FAV={tex:Array.isArray(j.tex)?j.tex:[],obj:Array.isArray(j.obj)?j.obj:[],themes:Array.isArray(j.themes)?j.themes:[]}}).catch(e=>{favP=null;throw e});
 let favQ=Promise.resolve();const favSave=()=>{const n=favQ.catch(()=>{}).then(()=>api('PUT','api/favorites',FAV));favQ=n;return n};
 const starBtn=(on,name,fn)=>{const s=el('span',{className:'star',role:'button',tabIndex:0,ariaPressed:String(on),title:on?'Remove from favorites':'Add to favorites',ariaLabel:(on?'Remove from favorites: ':'Add to favorites: ')+name,textContent:on?'★':'☆'});const go=e=>{e.preventDefault();e.stopPropagation();fn(s)};s.onclick=go;s.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')go(e)};return s};
 const setStar=(s,on)=>{s.textContent=on?'★':'☆';s.ariaPressed=String(on);s.title=on?'Remove from favorites':'Add to favorites'};

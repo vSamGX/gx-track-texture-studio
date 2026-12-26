@@ -6,7 +6,7 @@ precision highp float;layout(location=0)in vec3 p;layout(location=1)in vec3 n;la
 uniform mat4 VP;uniform mat4 M;uniform mat4 V;uniform vec4 mc;uniform vec3 mamb,amb,lcol,ldir,lpos;uniform float unlit,vcol,fall;out vec2 u0,u1,u2;out vec4 col;out vec3 nw,nv;out float lw;
 void main(){vec4 w=M*vec4(p,1);gl_Position=VP*w;u0=a;u1=b;u2=d;nw=mat3(M)*n;
  // the game's own lighting: material x (ambient + one directional light), worked out per vertex and capped at full brightness
- vec4 m=vcol>.5?vec4(c.rgb*mc.x,c.a*mc.a):mc;if(unlit<.5){vec3 N=normalize(nw+vec3(0,1e-6,0)),L=-ldir;float a=1.;if(fall>0.){L=lpos-w.xyz;a=1./(1.+fall*length(L));L=normalize(L);}m.rgb*=min(vec3(1),mamb*amb+lcol*max(0.,dot(N,L))*a);}col=m;nv=mat3(V)*nw;lw=1.+gl_Position.w;}`;
+ vec4 m=vcol>.5?vec4(c.rgb*mc.rgb,c.a*mc.a):mc;if(unlit<.5){vec3 N=normalize(nw+vec3(0,1e-6,0)),L=-ldir;float a=1.;if(fall>0.){L=lpos-w.xyz;a=1./(1.+fall*length(L));L=normalize(L);}m.rgb*=min(vec3(1),mamb*amb+lcol*max(0.,dot(N,L))*a);}col=m;nv=mat3(V)*nw;lw=1.+gl_Position.w;}`;
 const FS=`#version 300 es
 precision highp float;in vec2 u0,u1,u2;in vec4 col;in vec3 nw,nv;in float lw;out vec4 o;
 uniform sampler2D t0,t1,t2;uniform int nl,kind[3],cm[3],am[3],sw[3];uniform float str[3];uniform vec2 sc[3];uniform float hi,cut,tf;uniform vec3 fogc,flash;uniform vec4 fog;uniform vec4 id;
@@ -27,6 +27,7 @@ void main(){gl_FragDepth=log2(max(lw,1e-4))/17.;
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
 const m43=m=>new Float32Array([m[0],m[4],m[8],0,m[1],m[5],m[9],0,m[2],m[6],m[10],0,m[3],m[7],m[11],1]);
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)};
+const ONE=[1,1,1];
 class View{
  constructor(cv){this.cv=cv;const gl=this.gl=cv.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});if(!gl)throw Error('This browser has no WebGL 2, which the 3D view needs.');
   const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x)||'The graphics card is not answering. Reload this page.');return x};
@@ -111,7 +112,7 @@ class View{
  overview(){const[a,b]=this.bounds(),c=a.map((x,k)=>(x+b[k])/2),R=Math.hypot(b[0]-a[0],b[2]-a[2])/2;this.look(add(c,norm([.35,.85,.65]),R*1.75),c)}
  look(p,t){this.pos=p;this.f=norm(sub(t,p));this.up=[0,1,0];this.dirty=true}
  basis(){const f=this.f;let s=cross(f,this.up);if(Math.hypot(...s)<1e-3)s=cross(f,[0,0,1]);s=norm(s);return[s,cross(s,f),f]}
- matrices(){const[s,u,f]=this.basis(),p=this.pos,V=new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,p),-dot(u,p),dot(f,p),1]),a=1/Math.tan(.48),as=this.cv.width/this.cv.height,n=.5,F=120000;return[V,mul(new Float32Array([a/as,0,0,0,0,a,0,0,0,0,(F+n)/(n-F),-1,0,0,2*F*n/(n-F),0]),V),s,u]}
+ matrices(){const[s,u,f]=this.basis(),p=this.pos,V=new Float32Array([s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-dot(s,p),-dot(u,p),dot(f,p),1]),a=1/Math.tan(this.fov||.48),as=this.cv.width/this.cv.height,n=.5,F=120000;return[V,mul(new Float32Array([a/as,0,0,0,0,a,0,0,0,0,(F+n)/(n-F),-1,0,0,2*F*n/(n-F),0]),V),s,u]}
  billboard(it,s,u){const m=it.m34,q=[0,1,2].map(k=>Math.hypot(m[k],m[k+4],m[k+8])),t=[m[3],m[7],m[11]],f=this.f;
   if(it.bill===1)return m43([s[0]*q[0],u[0]*q[1],-f[0]*q[2],t[0],s[1]*q[0],u[1]*q[1],-f[1]*q[2],t[1],s[2]*q[0],u[2]*q[1],-f[2]*q[2],t[2]]);
   const d=sub(this.pos,t),e=[0,1,2].map(k=>(m[k]*d[0]+m[k+4]*d[1]+m[k+8]*d[2])/(q[k]*q[k]||1)),A=it.M.slice();let c,z,R;
@@ -124,7 +125,7 @@ class View{
   const away=this.fogAway();const fg=fx.fog===false?null:this.fog,lt=this.light;if(lt){const q=x=>(fx.tint===false?root.FXS.grey(x):x).map(y=>y/255),hue=root.FXS.shadeLight(fx.tintAdd?root.FXS.ONTINT:lt,fx.tint===false?null:tu.tint);gl.uniform3fv(U('amb'),q(hue.amb));gl.uniform3fv(U('lcol'),q(hue.col));gl.uniform3fv(U('ldir'),lt.dir);gl.uniform3fv(U('lpos'),lt.pos||[0,0,0]);gl.uniform1f(U('fall'),lt.fall||0)}if(fg)gl.uniform3fv(U('fogc'),fg.col);const list=[];this.pickList=[];let calls=0;
   const run=(it,h)=>{const L=h.L;if(run.f!==(it.lit=fon&&(/^(LIG_GROUND_A|MET_BIGSTAR01)/.test(it.m.name)||!!fx.skyLit&&it.sky))){run.f=it.lit;gl.uniform3fv(U('flash'),it.lit?fcol:[0,0,0])}if(it.Mx!==run.last){gl.uniformMatrix4fv(U('M'),false,it.Mx);run.last=it.Mx}gl.bindVertexArray(h.vao);if(h.two)gl.disable(gl.CULL_FACE);else{gl.enable(gl.CULL_FACE);gl.cullFace(it.flip?gl.FRONT:gl.BACK)}
    if(pick)gl.disable(gl.BLEND);else{gl.enable(gl.BLEND);gl.blendFunc(SF[h.src],DF[h.dst])}
-   const vc=h.vcol?1:0;const gm=h.mf*(this.ghost&&!pick&&(it.m.bg||!TRACKS.test(it.m.name))?.45:1);gl.uniform4f(U('mc'),vc?gm:h.mc[0]*gm,h.mc[1]*gm,h.mc[2]*gm,(vc?1:h.mc[3])*h.op);gl.uniform1f(U('vcol'),vc);gl.uniform3fv(U('mamb'),h.amb);gl.uniform1f(U('tf'),h.tf*(this.ghost&&!pick&&(it.m.bg||!TRACKS.test(it.m.name))?.3:1));gl.uniform4f(U('fog'),fg&&!h.nofog?fg.type:0,fg?fg.start+away:0,fg?fg.end+away:1,0);gl.uniform1f(U('cut'),pick?.04*h.op:h.op<1?.002:.004);gl.uniform1f(U('unlit'),h.unlit?1:0);gl.uniform1i(U('nl'),L.length);
+   const vc=h.vcol?1:0;const gm=h.mf*(this.ghost&&!pick&&(it.m.bg||!TRACKS.test(it.m.name))?.45:1);const hm=this.mood||ONE;gl.uniform4f(U('mc'),(vc?1:h.mc[0])*gm*hm[0],(vc?1:h.mc[1])*gm*hm[1],(vc?1:h.mc[2])*gm*hm[2],(vc?1:h.mc[3])*h.op);gl.uniform1f(U('vcol'),vc);gl.uniform3fv(U('mamb'),h.amb);gl.uniform1f(U('tf'),h.tf*(this.ghost&&!pick&&(it.m.bg||!TRACKS.test(it.m.name))?.3:1));gl.uniform4f(U('fog'),fg&&!h.nofog?fg.type:0,fg?fg.start+away:0,fg?fg.end+away:1,0);gl.uniform1f(U('cut'),pick?.04*h.op:h.op<1?.002:.004);gl.uniform1f(U('unlit'),h.unlit?1:0);gl.uniform1i(U('nl'),L.length);
    L.forEach((l,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.key(l));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,W[l.ws]);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,W[l.wt]);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,l.near?gl.NEAREST:gl.LINEAR);
      gl.uniform1i(U(`kind[${i}]`),l.k);gl.uniform1i(U(`cm[${i}]`),l.cm);gl.uniform1i(U(`am[${i}]`),l.am);gl.uniform1i(U(`sw[${i}]`),l.sw);gl.uniform1f(U(`str[${i}]`),l.str);const S=l.sc>=0&&it.o.scroll?it.o.scroll[l.sc]:null;gl.uniform2f(U(`sc[${i}]`),S?(S[0]*this.time)%1:0,S?(S[1]*this.time)%1:0)});
    if(pick){this.pickList.push([it,h]);const n=this.pickList.length;gl.uniform4f(U('id'),(n&255)/255,(n>>8&255)/255,(n>>16&255)/255,1)}else gl.uniform1f(U('hi'),this.picked?.has(it)?(it.sky?.001:.38):this.flash>0&&this.sel&&L.some(l=>this.sel.has(l.key))?.75*this.flash:0);

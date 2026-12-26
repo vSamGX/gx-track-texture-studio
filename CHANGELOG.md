@@ -1,5 +1,22 @@
 # What's new
 
+## 0.5.0
+
+- **Undo and redo for everything** on a track (Ctrl+Z, Ctrl+Y), with a list of every step under the clock.
+- **Automatic saves.** The Studio keeps the last 15 versions of each track by itself. They are under Saves.
+- **All tracks:** every track as a picture, with what is changed, exported or too big.
+- **Theme gallery** with pictures, search and favorites.
+- **Surprise me** puts a new look together by chance and checks that it fits the game's memory. You choose what may change.
+- **Copy to tracks** gives the look of one track to others.
+- **Colour mood** tints a whole track: sunset, night, neon and more, or your own colour.
+- **Paint** straight onto the track with a brush.
+- **Photo** mode: clean pictures up to 4K, and short clips.
+- **Before and after:** compare your track with the original in the 3D view (B).
+- **Ready-to-play mod pack:** Export can make one zip that Dolphin plays without changing the game.
+- **Editor colours** (under Settings): choose the colours of the buttons, sliders and panels from a colour wheel, with sliders for brightness, colour strength and more.
+- The top bar fits on one row, Track look is split into Theme, Road, Light and Effects, and an arrow beside a changed setting puts it back.
+- A new look in the style of the game, a calmer texture panel, and a short tour at the first start (later under the question mark).
+
 ## 0.1.1
 
 - Whole theme also changes the road style and the guard rails to those of that track, or of another track in the same venue. Where they do not fit, the track keeps its own, and the lists show what is really there.

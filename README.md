@@ -14,10 +14,12 @@ This is an early version and it changes often. It is a fan project, not made or 
 - **Any texture.** Click a surface to recolour it, replace it with your own picture, or use a texture from another track.
 - **Objects.** Move, turn, resize, copy and delete scenery. Import your own 3D models (GLB, FBX, OBJ, DAE, STL and more).
 - **Roads and rails.** Use another track's road style or guard rails. The shape of the road never changes.
-- **Light and effects.** Brightness, road glow, rain, lightning, fog, meteors.
+- **Paint.** Draw straight onto the track with a brush.
+- **Light and effects.** Colour mood, brightness, road glow, rain, lightning, fog, meteors.
 - **Custom tracks.** Import tracks made with [Manifold](https://github.com/RaphaelTetreault/ManifoldProject) and restyle them too.
 - **Memory meter.** Shows whether a track still fits in a GameCube's memory.
-- **Test and export.** Start the track in Dolphin with one button, or export the files for your own copy of the game.
+- **Test and export.** Start the track in Dolphin with one button, export the files for your own copy of the game, or make a mod pack that Dolphin plays as it is.
+- **Undo and automatic saves.** Every step can be taken back.
 
 | | |
 |---|---|

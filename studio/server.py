@@ -1,12 +1,12 @@
 """GX Track Texture Studio - local server (Python standard library only).
 Reads your game (its ISO, or a folder it was extracted to), never writes to it. Everything it writes stays next to this file:
 originals/ (untouched copies), styles/ (the new skies, roads and environments), edits/ (your PNGs), projects/ (swaps and transparency), saves/ (named saves), mods/ (mod files, one zip per mod),
-reverted/ (edits you reverted), export/ (files for the game), piconet/ (the tracks you raced in Piconet), models/ (3D models you imported), test/ (the last test build for Dolphin)."""
+reverted/ (edits you reverted), thumbs/ (small pictures of the tracks), packs/ (mod packs you made), export/ (files for the game), piconet/ (the tracks you raced in Piconet), models/ (3D models you imported), test/ (the last test build for Dolphin)."""
 import glob, http.server, io, json, os, re, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser, zipfile, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = int(os.environ.get('PORT') or 8377)
 SET = os.path.join(HERE, 'settings.json'); DEF = {'game': '', 'editor': '', 'piconet': '', 'dolphin': ''}
 P = lambda *a: os.path.join(HERE, *a)
-BASE = r'(?:st\d\d|bg_[a-z_]+)'; STEM = r'(?:st\d\d@' + BASE + r'|st\d\d|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon'}
+BASE = r'(?:st\d\d|bg_[a-z_]+)'; STEM = r'(?:st\d\d@' + BASE + r'|st\d\d|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon'}
 def settings():
     s = dict(DEF)
     try: s.update(json.load(open(SET, encoding='utf-8')))
@@ -120,6 +120,21 @@ def bootable(game):
                 if disc(f).id == 'GFZE01': return f
             except (ValueError, OSError, zlib.error, struct.error): pass
     return ''
+def make_pack(j):
+    """One zip that Dolphin can play as it is: the changed files and the list (a Riivolution XML) that lays them over the game while it runs."""
+    name = ' '.join(re.sub(r'[^A-Za-z0-9 ._+()-]', ' ', str(j.get('name') or '')).split()).strip('. ')[:50] or 'My tracks'; slug = 'gxtts_' + (re.sub(r'[^a-z0-9]+', '_', name.lower()).strip('_') or 'tracks')
+    esc = lambda s: ''.join('&#%d;' % ord(c) if c in '<>&"' or ord(c) > 126 else c for c in s); root = P('packs', 'new'); files = sorted(os.path.relpath(os.path.join(r, f), root).replace(os.sep, '/') for r, _, fs in os.walk(root) for f in fs)
+    if not files: raise ValueError('The mod pack is empty. Try again.')
+    xml = '<wiidisc version="1">\n<id game="GFZE"/>\n<options><section name="%s"><option name="%s" default="1"><choice name="On"><patch id="%s"/></choice></option></section></options>\n<patch id="%s">\n%s</patch>\n</wiidisc>\n' % (esc(name), 'Tracks', slug, slug, ''.join('<file disc="/%s" external="/%s/files/%s" resize="true" create="true"/>\n' % (f, slug, f) for f in files))
+    line = lambda k, n: ' '.join(str(j.get(k) or '').split())[:n]; tracks = [' '.join(str(t).split())[:120] for t in j.get('tracks') or []][:60]
+    txt = [name, '=' * len(name), '', *(['By ' + line('author', 60), ''] if line('author', 60) else []), *([line('notes', 600), ''] if line('notes', 600) else []), 'Tracks:', *('  - ' + t for t in tracks), '',
+        'You need your own copy of F-Zero GX, US version (GFZE01), and Dolphin 5.0-15407 or newer.', '', 'HOW TO PLAY', '1. Unzip everything into a new folder.', '2. In Dolphin, right-click F-Zero GX in the game list and choose "Start with Riivolution Patches..."', '3. Click "Open Riivolution XML..." and choose riivolution/%s.xml from the unzipped folder.' % slug, '4. Click Start. Nothing in your copy of the game is changed.', '',
+        'WITHOUT DOLPHIN\'S PATCHES', 'With an extracted game, copy everything inside %s/files into its files folder. Keep a copy of the originals, and copy all files: they belong together.' % slug, '', 'Made with GX Track Texture Studio. A fan-made mod, not made or approved by Nintendo.', '']
+    out = P('packs', name + '.zip'); b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('README.txt', '\r\n'.join(txt)); z.writestr('riivolution/%s.xml' % slug, xml)
+        for f in files: z.write(os.path.join(root, *f.split('/')), '%s/files/%s' % (slug, f))
+    write(out, b.getvalue()); shutil.rmtree(root, ignore_errors=True); return {'name': name + '.zip', 'files': len(files), 'bytes': len(b.getvalue()), 'xml': slug + '.xml'}
 TESTS = {}
 def dolphin_test(exe, name):
     game = bootable(settings()['game']); files = [os.path.relpath(os.path.join(r, f), P('test', 'files')).replace(os.sep, '/') for r, _, fs in os.walk(P('test', 'files')) for f in fs]
@@ -258,7 +273,7 @@ def edits():
                 try: s = os.stat(P('edits', d, f)); out[d + '/' + f[:-4]] = '%d-%d' % (s.st_mtime_ns // 1000000, s.st_size)
                 except OSError: pass
     return out
-ID = r'(?:auto|\d{10,16})'
+ID = r'(?:auto|h?\d{10,16})'; KEEP = 15  # h... = made by itself while working, the last 15 of each track
 def aside(path, name):
     os.makedirs(P('reverted'), exist_ok=True); os.replace(path, P('reverted', name))
 def parts(st, bg):
@@ -309,7 +324,7 @@ def saves(st):
     for f in (os.listdir(P('saves', st)) if os.path.isdir(P('saves', st)) else []):
         if not re.fullmatch(ID + r'\.zip', f): continue
         try:
-            with zipfile.ZipFile(P('saves', st, f)) as z: out.append({**json.loads(z.read('save.json')), 'id': f[:-4]})
+            with zipfile.ZipFile(P('saves', st, f)) as z: out.append({**json.loads(z.read('save.json')), 'id': f[:-4], **({'auto': True} if f[0] in 'ah' else {})})
         except (OSError, KeyError, ValueError, zipfile.BadZipFile): out.append({'id': f[:-4], 'name': f, 'bad': True, 'when': 0, 'edits': 0})
     return sorted(out, key=lambda x: -x['when'])
 MODEL = r'bg_my_[a-z]{8}'; MFILES = r'model\.(?:gma|tpl)\.lz|info\.json'
@@ -461,10 +476,13 @@ class H(http.server.BaseHTTPRequestHandler):
             q = re.fullmatch('/game/(?:(' + MENU + ')|(fze\\.sel\\.rel))', path)
             if q:
                 k = path[6:]; f = original(*(k.rsplit('/', 1) if '/' in k else ('', k))); return self.send(200, open(f, 'rb').read(), 'application/octet-stream') if f else self.send(404, {'error': 'File not found in the game: ' + k})
+            if path == '/api/thumbs': return self.send(200, {f[:-4]: int(os.stat(P('thumbs', f)).st_mtime) for f in (os.listdir(P('thumbs')) if os.path.isdir(P('thumbs')) else []) if re.fullmatch(r'[tm]\d\d\.jpg', f)})
+            q = re.fullmatch(r'/thumbs/([tm]\d\d)\.jpg', path)
+            if q: f = P('thumbs', q[1] + '.jpg'); return self.send(200, open(f, 'rb').read(), 'image/jpeg') if os.path.isfile(f) else self.send(404, {'error': 'no picture yet'})
             if path == '/api/exported': return self.send(200, sorted(os.path.relpath(os.path.join(r, f), P('export')).replace(os.sep, '/') for r, _, fs in os.walk(P('export')) for f in fs))
             q = re.fullmatch('/edits/(' + STEM + r')/(\d{3})\.png', path)
             if q and os.path.isfile(P('edits', q[1], q[2] + '.png')): return self.send(200, open(P('edits', q[1], q[2] + '.png'), 'rb').read(), 'image/png')
-            if re.fullmatch(r'/[\w-]+\.(html|js|json|css|png|ico)', path) and os.path.isfile(P('app', path[1:])): return self.send(200, open(P('app', path[1:]), 'rb').read(), MIME[os.path.splitext(path)[1]])
+            if re.fullmatch(r'/[\w-]+\.(html|js|json|css|png|jpg|ico)', path) and os.path.isfile(P('app', path[1:])): return self.send(200, open(P('app', path[1:]), 'rb').read(), MIME[os.path.splitext(path)[1]])
             return self.send(404, {'error': 'not found'})
         q = re.fullmatch('/edits/(' + STEM + r')/(\d{3})\.png', path)
         if q:
@@ -483,18 +501,26 @@ class H(http.server.BaseHTTPRequestHandler):
         if m == 'PUT' and q:
             if not isinstance(json.loads(data), dict): return self.send(400, {'error': 'bad settings'})
             write(P('projects', q[1] + '.json'), data); return self.send(200, {})
-        q = re.fullmatch(r'/api/saves/(save|open|clear|delete)', path)
+        q = re.fullmatch(r'/thumbs/([tm]\d\d)\.jpg', path)
+        if m == 'PUT' and q:
+            if data[:2] != b'\xff\xd8' or len(data) > 400000: return self.send(400, {'error': 'not a picture'})
+            write(P('thumbs', q[1] + '.jpg'), data); return self.send(200, {})
+        q = re.fullmatch(r'/api/saves/(save|open|clear|delete|history)', path)
         if m == 'POST' and q:
             j = json.loads(data); st, i = j.get('track', ''), str(j.get('id') or '')
             if not re.fullmatch(r'st\d\d', st) or (i and not re.fullmatch(ID, i)): return self.send(400, {'error': 'bad request'})
             bg = own_bg(st)
             with LOCK:
+                if q[1] == 'history':
+                    if parts(st, bg): write(P('saves', st, 'h%d.zip' % (time.time_ns() // 1000000)), pack(st, bg, str(j.get('name') or 'While working')[:80]))
+                    for s in [s for s in saves(st) if s['id'][0] == 'h'][KEEP:]: os.remove(P('saves', st, s['id'] + '.zip'))
+                    return self.send(200, {})
                 if q[1] == 'save':
                     name = str(j.get('name', '')).strip()[:80]
                     if not name: return self.send(400, {'error': 'Give the save a name first.'})
                     new = pack(st, bg, name)
                     for s in saves(st):
-                        if s['id'] != 'auto' and s['name'].lower() == name.lower(): aside(P('saves', st, s['id'] + '.zip'), 'save_%s_%s.zip' % (st, s['id']))
+                        if not s.get('auto') and s['name'].lower() == name.lower(): aside(P('saves', st, s['id'] + '.zip'), 'save_%s_%s.zip' % (st, s['id']))
                     write(P('saves', st, '%d.zip' % (time.time_ns() // 1000000)), new); return self.send(200, saves(st))
                 f = P('saves', st, i + '.zip')
                 if q[1] != 'clear' and not (i and os.path.isfile(f)): return self.send(404, {'error': 'That save no longer exists.'})
@@ -563,6 +589,12 @@ class H(http.server.BaseHTTPRequestHandler):
                         if k in keep or not re.fullmatch(OUTS, k): continue
                         os.makedirs(os.path.dirname(P('reverted', d, k)), exist_ok=True); os.replace(P('export', k), P('reverted', d, k)); n += 1
             return self.send(200, {'moved': n})
+        if m == 'PUT' and path.startswith('/pack/') and re.fullmatch(OUTS, path[6:]): write(P('packs', 'new', *path[6:].split('/')), data); return self.send(200, {'bytes': len(data)})
+        if m == 'POST' and path == '/api/pack/clear':  # files of the last pack that was being built
+            with LOCK: shutil.rmtree(P('packs', 'new'), ignore_errors=True)
+            return self.send(200, {})
+        if m == 'POST' and path == '/api/pack/make':
+            with LOCK: return self.send(200, make_pack(json.loads(data)))
         if m == 'POST' and path == '/api/test/clear':
             with LOCK:
                 for r, _, fs in list(os.walk(P('test', 'files'))):
@@ -646,6 +678,8 @@ class H(http.server.BaseHTTPRequestHandler):
                 n = next((n for n in range(50, 70) if not custom_parts(n)), None)
                 if n is None: return self.send(400, {'error': 'There is room for 20 custom tracks. Remove one first.'})
                 os.makedirs(P('custom', str(n)))
+                for k in 'tm':
+                    if os.path.isfile(P('thumbs', '%s%d.jpg' % (k, n))): os.remove(P('thumbs', '%s%d.jpg' % (k, n)))
             return self.send(200, {'n': str(n)})
         q = re.fullmatch(r'/api/custom/([56]\d)/((?:st\1\.(?:gma|tpl)|bg\.(?:gma|tpl)|COLI_COURSE\1)\.lz)', path)
         if m == 'PUT' and q:
@@ -676,7 +710,7 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.send(200, {})
         if m == 'POST' and path == '/api/open':
             j = json.loads(data)
-            if j.get('folder') == 'export': os.makedirs(P('export'), exist_ok=True); os.startfile(P('export')); return self.send(200, {})
+            if j.get('folder') in ('export', 'packs'): os.makedirs(P(j['folder']), exist_ok=True); os.startfile(P(j['folder'])); return self.send(200, {})
             q = re.fullmatch('(' + STEM + r')/(\d{3})', j.get('edit', '')); f = q and P('edits', q[1], q[2] + '.png')
             if not f or not os.path.isfile(f): return self.send(404, {'error': 'no such picture'})
             ed = settings()['editor'] or shutil.which('mspaint') or ''
@@ -719,7 +753,7 @@ if __name__ == '__main__':
     try: write(P('write-test.tmp'), b''); os.remove(P('write-test.tmp'))
     except OSError: sys.exit('The Studio cannot save files in its folder:\n' + HERE + '\nMove the whole folder somewhere else, such as C:\\TrackStudio, and start it again.\nIf it still fails, your antivirus or Windows "Controlled folder access" may be blocking it.')
     split_bg()
-    class Srv(http.server.ThreadingHTTPServer): allow_reuse_address = False; daemon_threads = True
+    class Srv(http.server.ThreadingHTTPServer): allow_reuse_address = False; daemon_threads = True; request_queue_size = 128
     for port in range(PORT, PORT + 10):
         url = 'http://127.0.0.1:%d/' % port
         try: srv = Srv(('127.0.0.1', port), H); break
