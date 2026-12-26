@@ -385,11 +385,11 @@ def custom_parts(n):
             if re.match(r'(?:st%s(?![0-9])|bg_custom_%s(?![a-z_]))' % (n, chr(47 + int(n))), f): out.append((k, f))
     return out
 def custom_info(old, j):
-    new = {k: j[k] for k in ('n', 'name', 'slot', 'bg', 'tex', 'on', 'back', 'backtex') if k in j}
+    new = {k: j[k] for k in ('n', 'name', 'slot', 'bg', 'tex', 'on', 'back', 'backtex', 'author') if k in j}
     if 'slot' in new and new['slot'] != old.get('slot'): new['on'] = False
     r = {**old, **new}
     if not isinstance(r.get('name'), str) or not r['name'].strip() or not re.fullmatch(r'(?:0[1-9]|[12]\d|3[0-6])', str(r.get('slot'))) or not re.fullmatch(BG, str(r.get('bg'))) or not isinstance(r.get('tex'), dict) or not isinstance(r.get('back', False), bool) or not isinstance(r.get('backtex', {}), dict): raise ValueError('bad custom track')
-    r['name'] = r['name'][:80]; return r
+    r['name'] = r['name'][:80]; r['author'] = str(r.get('author') or '').strip()[:60]; return r
 TRACK = r'st\d\d'; BG = r'bg_[a-z_]+'
 MENU = r'bmp_e/(?:stg/bmp_stg_[a-z]{3}\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|bmp_view\.tpl\.lz)'; MADE = r'bmp_e/(?:stg/gxs_stg_\d\d\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|gxs_view_\d\d\.tpl\.lz)|fze\.sel\.rel'
 OUTS = r'stage/(?:st\d\d\.(?:tpl|gma)|COLI_COURSE\d\d)\.lz|bg/(?:t\d\d|bg_[a-z_]+)\.(?:tpl|gma)\.lz|enemy_line/line__\.bin|' + MADE

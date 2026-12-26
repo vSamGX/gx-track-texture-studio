@@ -1,5 +1,10 @@
 # What's new
 
+## 0.0.15
+
+- Custom tracks come after the game's own tracks in every list, with their author in orange on the right.
+- Fill in the author when you import a track, or later under Custom tracks.
+
 ## 0.0.14
 
 - Custom tracks can bring their own background. If a track comes with its own sky and scenery files (`bg_….gma` and `bg_….tpl`), choose them together with its other three files, or pick the zip or folder that holds them all. They stay with that track and are exported with it.
