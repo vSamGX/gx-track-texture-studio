@@ -235,12 +235,12 @@ def original(kind, name):
         b = game_file(settings()['game'], (kind + '/' if kind else '') + name)
         if b is None: return None
         os.makedirs(os.path.dirname(dst), exist_ok=True); tmp = dst + '.%d.tmp' % threading.get_ident()
-        with open(tmp, 'wb') as f: f.write(b)
+        with open(tmp, 'wb') as f: f.write(b); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, dst)
     return dst
 def write(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True); tmp = '%s.%d.tmp' % (path, threading.get_ident())
-    with open(tmp, 'wb') as f: f.write(data)
+    with open(tmp, 'wb') as f: f.write(data); f.flush(); os.fsync(f.fileno())  # on the disk before it takes the old one's place: a power cut leaves the old file, never an empty one
     for i in range(10):  # a virus scanner or a second save can hold the file for a moment
         try: return os.replace(tmp, path)
         except PermissionError:

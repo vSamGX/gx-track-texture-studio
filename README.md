@@ -10,7 +10,7 @@ This is an early version and it changes often. It is a fan project, not made or 
 
 ## What it does
 
-- **Whole themes.** Give a track the look of another venue, or one of 34 new themes, or mix sky, scenery and road yourself.
+- **Whole themes.** Give a track the look of another venue, or one of 42 new themes, or mix sky, scenery and road yourself.
 - **Any texture.** Click a surface to recolour it, replace it with your own picture, or use a texture from another track.
 - **Objects.** Move, turn, resize, copy and delete scenery. Import your own 3D models (GLB, FBX, OBJ, DAE, STL and more).
 - **Roads and rails.** Use another track's road style or guard rails. The shape of the road never changes.

@@ -1,5 +1,10 @@
 # What's new
 
+## 0.0.13
+
+- Eight new themes after stages of Super Smash Bros. Melee: Rainbow Cruise, Hyrule Temple, Brinstar, Yoshi's Story, Fountain of Dreams, Pokémon Stadium, Fourside and Poké Floats. Each has its own sky, scenery, light, long drawn road and walls, all original art.
+- Your work is safer: every save is fully on the disk before it replaces the old one, so a crash or power cut can no longer leave an empty file.
+
 ## 0.0.12
 
 - Swaps between the game's own tracks look like part of the game. Every track was checked with every venue from the driver's seat.
