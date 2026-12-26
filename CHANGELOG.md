@@ -1,5 +1,9 @@
 # What's new
 
+## 0.1.0
+
+- The first version shared on GameBanana. The program is the same as 0.0.15.
+
 ## 0.0.15
 
 - Custom tracks come after the game's own tracks in every list, with their author in orange on the right.
