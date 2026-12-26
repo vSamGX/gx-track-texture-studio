@@ -1,5 +1,12 @@
 # What's new
 
+## 0.0.10
+
+- Road styles work on every road shape: they wrap round pipes, cylinders, half pipes and open pipes, on the game's tracks and on custom ones. Phantom Road's blocks and the girders of see-through roads are bent into rings that follow the tube.
+- The drawn roads of the new themes wrap round tubes too.
+- Road pieces take up to a fifth less memory, so styles now fit on big tracks that had to keep their own road (09, 13, 29, 34, 61).
+- The ride camera keeps facing forward when it is moved up or aside, and its buttons are smaller, without a box.
+
 ## 0.0.9
 
 - All 34 new themes have a road of their own: one long drawn picture with plates, lights, markings and wear, laid along the whole track instead of a small tile stamped over and over.
