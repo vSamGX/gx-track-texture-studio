@@ -1,5 +1,14 @@
 # What's new
 
+## 0.5.4
+
+Four fixes from a second check of all swaps between the original tracks.
+
+- **Tunnels change with the theme.** The walls of Surface Slide's pyramid now wear the wall picture of the new venue, and Meteor Stream's blue tube takes the theme's colours. The moving shine that marks the slippery part stays.
+- **No more glaring white roads,** such as Story 8 in Drift Highway's theme or Story 3 in Mobius Ring's theme. A dark road no longer gets a nearly white plate when the venue has a better one.
+- **Fewer plain coloured panels.** Double Branches' guardrails lose their flat red strips, Slim-line Slits' big blocks have a surface, and the blocks of the Phantom Road themes shine in softer colours on other tracks.
+- **Spiral's theme no longer turns roads red.**
+
 ## 0.5.3
 
 Fixes from a check of all 523 swaps between the original tracks.
