@@ -2,10 +2,39 @@
 Reads your game (its ISO, or a folder it was extracted to), never writes to it. Everything it writes stays next to this file:
 originals/ (untouched copies), styles/ (the new skies, roads and environments), edits/ (your PNGs), projects/ (swaps and transparency), saves/ (named saves), mods/ (mod files, one zip per mod),
 reverted/ (edits you reverted), thumbs/ (small pictures of the tracks), packs/ (mod packs you made), export/ (files for the game), piconet/ (the tracks you raced in Piconet), models/ (3D models you imported), test/ (the last test build for Dolphin)."""
-import glob, http.server, io, json, os, re, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser, zipfile, zlib
+import glob, http.server, io, json, os, re, shutil, signal, struct, subprocess, sys, tarfile, tempfile, threading, time, urllib.parse, urllib.request, webbrowser, zipfile, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = int(os.environ.get('PORT') or 8377)
 SET = os.path.join(HERE, 'settings.json'); DEF = {'game': '', 'editor': '', 'piconet': '', 'dolphin': '', 'update': 'tell'}
 BASE = r'(?:st\d{2,3}|bg_[a-z_]+)'; STEM = r'(?:st\d{2,3}@' + BASE + r'|st\d{2,3}|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon'}
+# Windows, Mac, or Linux and everything like it
+WIN = os.name == 'nt'; MAC = sys.platform == 'darwin'; OS = 'win' if WIN else 'mac' if MAC else 'linux'
+if MAC and os.path.isfile('/etc/ssl/cert.pem'): os.environ.setdefault('SSL_CERT_FILE', '/etc/ssl/cert.pem')  # Python from python.org has no certificates of its own there
+def there(f):
+    """A program that can be started. On a Mac that can also be an app, which is a folder."""
+    return bool(f) and (os.path.isfile(f) or MAC and f.lower().endswith('.app') and os.path.isdir(f))
+def inside(app):
+    """The program in a Mac app, or the program itself."""
+    L = sorted(glob.glob(os.path.join(glob.escape(app), 'Contents', 'MacOS', '*'))) if app.lower().endswith('.app') else []
+    name = os.path.splitext(os.path.basename(app))[0].lower(); return next((f for f in L if os.path.basename(f).lower() == name), L[0] if L else app)
+def away(a, **k):
+    """Starts another program that does not write into the Studio's window and does not close with it."""
+    return subprocess.Popen(a, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, **k)
+def show_file(f):
+    """Opens a file or folder with its normal program."""
+    if WIN: return os.startfile(f)
+    tool = 'open' if MAC else shutil.which('xdg-open')
+    if not tool: raise ValueError('Your desktop has no xdg-open, so the Studio cannot open this. It is here: ' + f)
+    away([tool, f])
+PACKED = ['/var/lib/flatpak/exports/bin', os.path.expanduser('~/.local/share/flatpak/exports/bin'), '/snap/bin']  # where Flatpak and Snap put the programs they installed
+def programs(names, apps=()):
+    """Programs on a Mac (by app name) or on Linux (by command, also from Flatpak and Snap, and AppImages in the usual places)."""
+    if MAC: return [f for d in ('/Applications', os.path.expanduser('~/Applications')) for a in apps for f in sorted(glob.glob(os.path.join(d, a)) + glob.glob(os.path.join(d, '*', a)))]
+    out = []
+    for n in names:
+        if n.endswith('.AppImage'):
+            for d in ('~', '~/Applications', '~/Desktop', '~/Downloads', '~/.local/bin', '/opt'): out += sorted(glob.glob(os.path.join(os.path.expanduser(d), n)))
+        else: out += [f for f in [shutil.which(n), *(os.path.join(d, n) for d in PACKED)] if f and os.path.isfile(f)]
+    return out
 # A second set of work files, for making an ISO with mods in it while the user's own tracks stay as they are. The page opens at /scratch/ and sees those instead.
 WORK = threading.local(); APART = {'edits', 'projects', 'saves', 'reverted', 'export', 'test', 'thumbs'}
 def P(*a):
@@ -22,6 +51,9 @@ KNOWN = [('Photoshop', ['Photoshop.exe'], [r'Adobe\Adobe Photoshop*\Photoshop.ex
     ('Affinity', ['Affinity.exe'], [r'Affinity\Affinity\Affinity.exe']), ('Affinity Photo', ['Photo.exe'], [r'Affinity\Photo*\Photo.exe']), ('Aseprite', ['Aseprite.exe'], [r'Aseprite\Aseprite.exe', r'Steam\steamapps\common\Aseprite\Aseprite.exe']),
     ('PaintTool SAI', ['sai2.exe', 'sai.exe'], []), ('MediBang Paint', ['MediBangPaintPro.exe'], [r'Medibang\MediBang Paint Pro\MediBangPaintPro.exe']), ('FireAlpaca', ['FireAlpaca.exe'], [r'FireAlpaca\FireAlpaca*\FireAlpaca.exe']),
     ('PaintShop Pro', ['Corel PaintShop Pro.exe'], [r'Corel\Corel PaintShop Pro*\Corel PaintShop Pro.exe']), ('Inkscape', ['inkscape.exe'], [r'Inkscape\bin\inkscape.exe'])]
+# the same for Linux (commands) and Mac (apps)
+OTHERS = [('GIMP', ['gimp', 'org.gimp.GIMP', 'GIMP*.AppImage'], ['GIMP*.app']), ('Krita', ['krita', 'org.kde.krita', '[kK]rita*.AppImage'], ['krita.app']), ('Photoshop', [], ['Adobe Photoshop*.app']), ('Affinity', [], ['Affinity.app']), ('Affinity Photo', [], ['Affinity Photo*.app']), ('Pixelmator Pro', [], ['Pixelmator Pro.app']),
+    ('Clip Studio Paint', [], ['CLIP STUDIO PAINT.app']), ('Acorn', [], ['Acorn.app']), ('Aseprite', ['aseprite'], ['Aseprite.app']), ('KolourPaint', ['kolourpaint', 'org.kde.kolourpaint'], []), ('Pinta', ['pinta', 'com.github.PintaProject.Pinta'], ['Pinta.app']), ('Drawing', ['drawing', 'com.github.maoschanz.drawing'], []), ('MyPaint', ['mypaint', 'org.mypaint.MyPaint'], []), ('mtPaint', ['mtpaint'], []), ('Inkscape', ['inkscape', 'org.inkscape.Inkscape'], ['Inkscape.app']), ('Preview', [], [])]
 def registered():
     """Programs Windows knows by file name."""
     out = {}
@@ -43,6 +75,13 @@ def registered():
 def editors():
     """Image editors on this computer: [{name, path}]. Paint comes first, then those found, then programs you added."""
     import fnmatch
+    if not WIN:
+        out = [{'name': 'Your usual program for PNG files', 'path': ''}]; seen = set(); L = [(n, f) for n, c, a in OTHERS for f in programs(c, a)]; s = settings()
+        if MAC and os.path.isdir('/System/Applications/Preview.app'): L.append(('Preview', '/System/Applications/Preview.app'))
+        for n, f in L + [(os.path.splitext(os.path.basename(f))[0], f) for f in dict.fromkeys([*s.get('added', []), s['editor']]) if there(f)]:
+            k = os.path.realpath(f) if not os.path.realpath(f).endswith(('/snap', '/flatpak')) else f
+            if k not in seen: seen.add(k); out.append({'name': n, 'path': f})
+        names = [e['name'] for e in out]; return [{**e, 'name': e['name'] + ' (' + os.path.basename(e['path']) + ')'} if names.count(e['name']) > 1 else e for e in out]
     reg = registered(); roots = [r for r in dict.fromkeys(os.environ.get(k) for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')) if r]; roots += [os.path.join(r, 'Programs') for r in roots[-1:]]; out = [{'name': 'Paint', 'path': ''}]; seen = set()
     def add(name, f):
         k = os.path.normcase(os.path.realpath(f))
@@ -60,8 +99,34 @@ def editors():
             q = re.search(re.escape(e['name']) + r'\s+((?:CC |CS)?\d[\w.]*)', e['path'], re.I) or re.search(r'-(\d[\d.]*)\.exe$', e['path']); e['name'] += ' ' + (q[1] if q else '(' + os.path.basename(os.path.dirname(e['path'])) + ')')
     return out + [{'name': 'Windows default for PNG files', 'path': 'windows'}]
 PICKING = threading.Lock()
+def mac_script(title, kind):
+    q = lambda x: '"' + x.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    what = 'choose folder with prompt ' + q(title) if kind == 'folder' else 'choose file with prompt ' + q(title) + (' default location (POSIX file "/Applications")' if kind == 'exe' else '')
+    return [x for l in ('try', 'activate', 'return POSIX path of (' + what + ')', 'on error number -128', 'return ""', 'end try') for x in ('-e', l)]
+def pick_other(title, kind):
+    """The same on Mac (its own window) and Linux (GNOME's or KDE's window, or Python's when neither is there)."""
+    def ask(a):
+        r = subprocess.run(a, stdout=subprocess.PIPE, stderr=subprocess.PIPE); return r.returncode, r.stdout.decode('utf-8', 'replace').rstrip('\n')
+    home = os.path.expanduser('~'); no = 'The window for choosing could not be opened. Paste the path instead.'
+    if MAC:
+        r = subprocess.run(['osascript', *mac_script(title, kind)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if r.returncode: raise RuntimeError(no)
+        f = r.stdout.decode('utf-8', 'replace').strip('\n'); return os.path.normpath(f) if f else ''
+    zen, kde = shutil.which('zenity') or shutil.which('qarma'), shutil.which('kdialog'); ends = {'zip': ['*.zip'], 'iso': ['*.iso', '*.gcm', '*.ciso', '*.gcz', '*.rvz', '*.ISO', '*.GCM']}.get(kind)
+    ways = []
+    if zen: ways.append([zen, '--file-selection', '--title=' + title, *(['--directory'] if kind == 'folder' else []), *(['--file-filter=' + ' '.join(ends), '--file-filter=*'] if ends else [])])
+    if kde: ways.append([kde, '--title', title, *(['--getexistingdirectory', home] if kind == 'folder' else ['--getopenfilename', '/usr/bin' if kind == 'exe' else home, *([' '.join(ends)] if ends else [])])])
+    if kde and 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').upper(): ways.reverse()
+    code = "import tkinter as t,sys\nfrom tkinter import filedialog as d\nr=t.Tk();r.withdraw();r.update()\nf=d.askdirectory(parent=r,title=sys.argv[1]) if sys.argv[2]=='folder' else d.askopenfilename(parent=r,title=sys.argv[1])\nprint(f or '')"
+    ways.append([sys.executable, '-I', '-c', code, title, kind])
+    for a in ways:
+        rc, f = ask(a)
+        if rc == 0 and f: return os.path.normpath(f)
+        if rc == 0 or rc == 1 and a is not ways[-1]: return ''  # closed without choosing
+    raise RuntimeError(no)
 def pick(title='Choose your image editor', kind='exe'):
     """The normal Windows window for choosing a program, a disc image or a folder."""
+    if not WIN: return pick_other(title, kind)
     code = """import tkinter as t,sys
 from tkinter import filedialog as d
 title,kind,at=sys.argv[1:4]
@@ -79,6 +144,7 @@ def piconet():
     ok = lambda f: bool(f) and os.path.isfile(f) and os.path.isfile(os.path.join(os.path.dirname(f), 'tools', 'piconet-track.py'))
     f = settings()['piconet']
     if ok(f): return f
+    if not WIN: return ''  # there is only a Windows version of it
     home = os.path.expanduser('~'); hits = []
     for d in ('Documents', 'Downloads', 'Desktop', os.path.join('OneDrive', 'Documents'), os.path.join('OneDrive', 'Desktop')):
         for deep in ('', '*', r'*\*', r'*\*\*', r'*\*\*\*'): hits += [f for f in glob.glob(os.path.join(glob.escape(os.path.join(home, d)), deep, 'piconet-native.exe')) if ok(f)]
@@ -99,8 +165,10 @@ def race(exe, folder, laps, cpu):
     if not r.get('ok'): raise ValueError('Piconet could not race this track: ' + ' - '.join(x for x in (str(r.get('reason') or ''), str(r.get('detail') or '')) if x))
     return {'again': again, 'name': (r.get('racing') or {}).get('name')}
 # ---------- Dolphin: a test build is laid over the game while it runs, so the game itself is never copied or changed
+FLAT = 'org.DolphinEmu.dolphin-emu'  # its name on Flathub, also on the Steam Deck
 def dolphins():
     """Every Dolphin on this computer, newest first."""
+    if not WIN: return list(dict.fromkeys(programs(['dolphin-emu', FLAT, 'dolphin-emu-qt', '[dD]olphin*.AppImage'], ['Dolphin*.app', 'dolphin-emu.app'])))
     home = os.path.expanduser('~'); hits = []; env = os.environ.get
     for d in [*(os.path.join(home, x) for x in ('Desktop', 'Downloads', 'Documents')), *(env(k) for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA') if env(k)), *(c + ':\\' for c in 'CDEFG' if os.path.isdir(c + ':\\'))]:
         for deep in ('Dolphin*', r'*\Dolphin*', r'dolphin*\*'): hits += glob.glob(os.path.join(glob.escape(d), deep, 'Dolphin.exe'))
@@ -110,9 +178,9 @@ def dolphins():
 DOLPHINS = []
 def dolphin():
     f = settings()['dolphin']
-    if f and os.path.isfile(f): return f
-    if not any(os.path.isfile(x) for x in DOLPHINS): DOLPHINS[:] = dolphins()
-    return next((x for x in DOLPHINS if os.path.isfile(x)), '')
+    if there(f): return f
+    if not any(there(x) for x in DOLPHINS): DOLPHINS[:] = dolphins()
+    return next((x for x in DOLPHINS if there(x)), '')
 def bootable(game):
     """What Dolphin can start: the disc image, or main.dol of a complete extracted game."""
     if os.path.isfile(game): return game
@@ -146,14 +214,21 @@ def dolphin_test(exe, name):
     if not files: raise ValueError('The test build is empty. Try again.')
     old = TESTS.get('run')
     if old and old.poll() is None:  # only ever the Dolphin this button opened
-        subprocess.run(['taskkill', '/PID', str(old.pid)], capture_output=True, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        if WIN: subprocess.run(['taskkill', '/PID', str(old.pid)], capture_output=True, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        else:
+            try: os.killpg(old.pid, signal.SIGTERM)
+            except OSError: pass
         try: old.wait(8)
         except subprocess.TimeoutExpired: raise ValueError('Close the Dolphin window of the last test first, then try again.')
     xml = '<wiidisc version="1"><id game="GFZ"/><options><section name="GX Track Texture Studio"><option name="Test build" default="1"><choice name="On"><patch id="t"/></choice></option></section></options><patch id="t">%s</patch></wiidisc>' % ''.join('<file disc="/%s" external="/files/%s" resize="true" create="true"/>' % (f, f) for f in sorted(files))
     write(P('test', 'test.xml'), xml.encode())
     mod = {'type': 'dolphin-game-mod-descriptor', 'version': 1, 'base-file': game.replace(os.sep, '/'), 'display-name': name, 'riivolution': {'patches': [{'xml': P('test', 'test.xml').replace(os.sep, '/'), 'root': P('test').replace(os.sep, '/'), 'options': [{'section-name': 'GX Track Texture Studio', 'option-name': 'Test build', 'choice': 1}]}]}}
     write(P('test', 'test.json'), json.dumps(mod, indent=1).encode()); test = os.environ.get('DOLPHIN_TEST')  # a user folder, for trying the button without touching your own Dolphin
-    p = TESTS['run'] = subprocess.Popen([exe, *(['-u', test] if test else []), '-b', '-C', 'Dolphin.Interface.ConfirmStop=False', '-e', P('test', 'test.json')], cwd=os.path.dirname(exe))
+    a = [*(['-u', test] if test else []), '-b', '-C', 'Dolphin.Interface.ConfirmStop=False', '-e', P('test', 'test.json')]
+    if WIN: p = subprocess.Popen([exe, *a], cwd=os.path.dirname(exe))
+    elif os.path.basename(exe) == FLAT and shutil.which('flatpak'): p = away(['flatpak', 'run', '--filesystem=' + P('test') + ':ro', '--filesystem=' + os.path.dirname(os.path.dirname(game) if game.endswith('main.dol') else game) + ':ro', FLAT, *a])  # a Flatpak only sees the folders it is given
+    else: p = away([inside(exe), *a])
+    TESTS['run'] = p
     time.sleep(2.5)
     if p.poll() is not None: raise ValueError('Dolphin closed right away. Update Dolphin (version 5.0-15407 or newer is needed), or choose another Dolphin.')
     return {'files': len(files), 'pid': p.pid}
@@ -400,7 +475,7 @@ def iso_bases():
     return out
 def find_game(given):
     """What the user chose -> the disc image or 'files' folder to use. Raises ValueError with the reason when it is neither."""
-    g = os.path.normpath(os.path.expandvars(given.strip().strip('"').strip())) if given.strip().strip('"').strip() else ''
+    g = os.path.normpath(os.path.expanduser(os.path.expandvars(given.strip().strip('"').strip()))) if given.strip().strip('"').strip() else ''
     if not g: raise ValueError('Choose your game first.')
     if os.path.isfile(g) and not (os.path.getsize(g) < 0x8000 or re.search(r'\.(lz|tpl|gma|rel|bin|dol)$', g, re.I)):
         if disc(g).get(PROOF) is None: raise ValueError('That disc image has no track files in it.')
@@ -535,6 +610,7 @@ def used_models(f):
 def blender():
     """Blender, when it is installed: it opens the formats the page cannot read."""
     L = []
+    if not WIN: return next((inside(f) for f in programs(['blender', 'org.blender.Blender'], ['Blender*.app'])), None)
     for r in dict.fromkeys(os.environ.get(k) for k in ('ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA')):
         if r: L += glob.glob(os.path.join(r, 'Blender Foundation', 'Blender*', 'blender.exe')) + glob.glob(os.path.join(r, 'Programs', 'Blender*', 'blender.exe')) + glob.glob(os.path.join(r, 'Steam', 'steamapps', 'common', 'Blender', 'blender.exe'))
     f = registered().get('blender.exe') or shutil.which('blender')
@@ -565,7 +641,7 @@ def convert(d, name):
     exe = blender()
     if not exe: raise ValueError('Blender was not found.')
     src, dst = os.path.join(d, name), os.path.join(d, 'out', 'model.glb'); os.makedirs(os.path.dirname(dst), exist_ok=True)
-    try: q = subprocess.run([exe, '--background', '--factory-startup', '--disable-autoexec', '--python-expr', BLEND, '--', src, dst], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240, creationflags=0x08000000, cwd=d)  # no window; scripts inside the file do not run
+    try: q = subprocess.run([exe, '--background', '--factory-startup', '--disable-autoexec', '--python-expr', BLEND, '--', src, dst], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=240, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), cwd=d)  # no window; scripts inside the file do not run
     except subprocess.TimeoutExpired: raise ValueError('Blender took too long with this file.')
     if not os.path.isfile(dst): raise ValueError('Blender could not open this file either.' if b'NOWAY' not in q.stdout else 'Your version of Blender cannot open this kind of file.')
     with open(dst, 'rb') as f: return f.read()
@@ -647,9 +723,17 @@ def newer(force=False):
         UPD['at'] = time.time()
         try:
             with urllib.request.urlopen(urllib.request.Request(FEED, headers={'User-Agent': 'gx-track-texture-studio', 'Accept': 'application/vnd.github+json'}), timeout=6) as r: j = json.loads(r.read(2000000))
-            a = next(x for x in j['assets'] if x['name'].endswith('.zip')); UPD.update(ok=True, new={'v': j['tag_name'].lstrip('v'), 'notes': str(j.get('body') or '')[:20000], 'url': a['browser_download_url'], 'size': int(a['size']), 'sum': str(a.get('digest') or '')})
+            a = next(x for x in j['assets'] if x['name'].endswith('.zip' if WIN else '.tar.gz')); UPD.update(ok=True, new={'v': j['tag_name'].lstrip('v'), 'notes': str(j.get('body') or '')[:20000], 'url': a['browser_download_url'], 'size': int(a['size']), 'sum': str(a.get('digest') or '')})
         except Exception: UPD['ok'] = False
     n = UPD['new']; return {'now': version(), 'ok': UPD['ok'], 'new': {k: n[k] for k in ('v', 'notes', 'size')} if n and nums(n['v']) > nums(version()) else None}
+class Parcel:
+    """The download: a zip for Windows, a tar.gz for Mac and Linux."""
+    def __init__(self, f):
+        self.z = zipfile.ZipFile(f) if f.endswith('.zip') else tarfile.open(f, 'r:gz')
+        self.names = [i for i in self.z.namelist() if not i.endswith('/')] if f.endswith('.zip') else [i.name for i in self.z.getmembers() if i.isfile()]
+        self.read = self.z.read if f.endswith('.zip') else lambda n: self.z.extractfile(n).read()
+    def __enter__(self): return self
+    def __exit__(self, *a): self.z.close()
 def put_back():
     old = os.path.join(HERE, 'update', 'old')
     try:
@@ -665,7 +749,7 @@ def update():
     """Downloads the new version, checks it, and swaps the program's own files. Tracks, mods, settings and everything else in the folder are never touched."""
     import hashlib
     try:
-        n = UPD['new']; root = os.path.join(HERE, 'update'); shutil.rmtree(root, ignore_errors=True); os.makedirs(root, exist_ok=True); z = os.path.join(root, 'new.zip'); h = hashlib.sha256(); got = 0
+        n = UPD['new']; root = os.path.join(HERE, 'update'); shutil.rmtree(root, ignore_errors=True); os.makedirs(root, exist_ok=True); z = os.path.join(root, 'new.zip' if WIN else 'new.tar.gz'); h = hashlib.sha256(); got = 0
         if not SITES.match(n['url']): raise ValueError('The download is not where it should be.')
         with urllib.request.urlopen(urllib.request.Request(n['url'], headers={'User-Agent': 'gx-track-texture-studio'}), timeout=20) as r, open(z, 'wb') as o:
             if not SITES.match(r.geturl()): raise ValueError('The download is not where it should be.')
@@ -673,9 +757,9 @@ def update():
                 o.write(b); h.update(b); got += len(b); UPJ['done'] = .9 * min(1, got / n['size'])
                 if got > n['size']: break
         if got != n['size'] or not n['sum'].startswith('sha256:') or h.hexdigest() != n['sum'][7:]: raise ValueError('The download did not arrive in one piece. Try again.')
-        UPJ.update(step='Putting it in place'); L = []; pre = 'GX Track Texture Studio/'; py = os.path.isdir(os.path.join(HERE, 'python')); ok = re.compile(r'(app/[\w.-]+|styles/bg_gxs_[\w.-]+|server\.py|Start Track Studio\.bat|READ ME\.txt|VERSION\.txt|python/[\w./ +-]+)')
-        with zipfile.ZipFile(z) as q:
-            names = [i for i in q.namelist() if not i.endswith('/')]; F = {i[len(pre):] for i in names if i.startswith(pre)}
+        UPJ.update(step='Putting it in place'); L = []; pre = 'GX Track Texture Studio/'; py = os.path.isdir(os.path.join(HERE, 'python')); ok = re.compile(r'(app/[\w.-]+|styles/bg_gxs_[\w.-]+|server\.py|Start Track Studio\.(?:bat|sh|command)|READ ME\.txt|VERSION\.txt|python/[\w./ +-]+)')
+        with Parcel(z) as q:
+            names = q.names; F = {i[len(pre):] for i in names if i.startswith(pre)}
             if not {'server.py', 'app/index.html', 'app/version.js', 'app/app.js'} <= F or nums(re.search(rb"VERSION='([\d.]+)'", q.read(pre + 'app/version.js')).group(1).decode()) != nums(n['v']): raise ValueError('The download is not what it should be.')
             todo = {}
             for i in F:
@@ -690,6 +774,7 @@ def update():
                 a = os.path.join(HERE, *i.split('/')); o = os.path.join(root, 'old', *i.split('/'))
                 if had: os.makedirs(os.path.dirname(o), exist_ok=True); os.replace(a, o)
                 if i in todo: os.makedirs(os.path.dirname(a), exist_ok=True); os.replace(os.path.join(root, 'new', *i.split('/')), a)
+                if i in todo and i.endswith(('.sh', '.command')): os.chmod(a, 0o755)
         except OSError as e: put_back(); raise ValueError('A file of the Studio could not be replaced (' + str(e.strerror) + '), so nothing was changed.')
         os.remove(z); UPJ.update(state='done', done=1, step='Starting again'); AGAIN[0] = True; time.sleep(1); SRV[0].shutdown()
     except Exception as e: UPJ.update(state='error', error=str(e) if isinstance(e, ValueError) else 'The update could not be downloaded. Check your internet connection and try again.')
@@ -715,7 +800,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if m != 'GET' and re.match(r'/api/(settings|favorites|custom|models|mods|piconet|dolphin|open|iso|pack|update)', path): return self.send(400, {'error': 'Not while an ISO is being made.'})
         if m == 'GET':
             if path == '/': path = '/index.html'
-            if path == '/api/hello': return self.send(200, {'app': 'gx-track-studio', 'at': HERE, 'v': version(), 'pid': os.getpid()})
+            if path == '/api/hello': return self.send(200, {'app': 'gx-track-studio', 'os': OS, 'at': HERE, 'v': version(), 'pid': os.getpid()})
             if path == '/api/settings': s = settings(); s['found'] = found(s['game']); s['region'] = region(s['game']); return self.send(200, s)
             if path == '/api/editors': return self.send(200, {'list': editors(), 'now': settings()['editor']})
             if path == '/api/edits': return self.send(200, edits())
@@ -740,9 +825,9 @@ class H(http.server.BaseHTTPRequestHandler):
                     L = [{**c, 'slot': S.get(c['n'], c['slot']), 'on': c['n'] in S} for c in L]
                 return self.send(200, L)
             if path == '/api/dolphin':
-                g = settings()['game']; f = dolphin(); return self.send(200, {'path': f, 'all': [x for x in dict.fromkeys([*DOLPHINS, f]) if x], 'boot': bool(found(g) and bootable(g))})
+                g = settings()['game']; f = dolphin(); return self.send(200, {'path': f, 'all': [x for x in dict.fromkeys([*DOLPHINS, f]) if x], 'boot': bool(found(g) and bootable(g)), 'os': OS})
             if path == '/api/piconet':
-                f = piconet(); return self.send(200, {'path': f, 'open': bool(f) and running(f)})
+                f = piconet(); return self.send(200, {'path': f, 'open': bool(f) and running(f), 'os': OS})
             q = re.fullmatch(r'/game/(stage|bg)/(' + BASE + r'\.(?:gma|tpl)\.lz|selst\d\d\.gma\.lz|COLI_COURSE\d{2,3}\.lz)', path)
             if q:
                 m_ = re.fullmatch('(' + MODEL + r')\.((?:gma|tpl)\.lz)', q[2])
@@ -854,7 +939,7 @@ class H(http.server.BaseHTTPRequestHandler):
             threading.Thread(target=iso_make, args=(j['base'], t, [str(x) for x in j.get('mods') or []], os.path.join(HERE, 'iso', 'work', 'files')), daemon=True).start(); return self.send(200, {'target': t})
         if m == 'POST' and path == '/api/iso/show':
             f = JOB.get('target')
-            if JOB['state'] == 'done' and f and os.path.isfile(f): subprocess.Popen(['explorer', '/select,', os.path.normpath(f)])
+            if JOB['state'] == 'done' and f and os.path.isfile(f): subprocess.Popen(['explorer', '/select,', os.path.normpath(f)]) if WIN else away(['open', '-R', f]) if MAC else show_file(os.path.dirname(f))
             return self.send(200, {})
         if m == 'POST' and path == '/api/mods/open':
             i = next((x for x in mods() if x['file'] == json.loads(data).get('file')), None)
@@ -884,7 +969,7 @@ class H(http.server.BaseHTTPRequestHandler):
             try: f = pick()
             finally: PICKING.release()
             if not f: return self.send(200, {'path': None})
-            if not f.lower().endswith('.exe') or not os.path.isfile(f): return self.send(400, {'error': 'That is not a program (.exe).'})
+            if not there(f) or not (f.lower().endswith('.exe') if WIN else f.lower().endswith('.app') or os.access(f, os.X_OK)): return self.send(400, {'error': 'That is not a program' + (' (.exe).' if WIN else '.')})
             with LOCK: s = settings(); s['added'] = [x for x in s.get('added', []) if x.lower() != f.lower()][-9:] + [f]; s['editor'] = f; write(SET, json.dumps(s, indent=1).encode())
             return self.send(200, {'path': f})
         q = re.fullmatch(r'/piconet/(\d\d)/stage/((?:st\1\.(?:gma|tpl)|COLI_COURSE\1)\.lz)', path)
@@ -914,11 +999,11 @@ class H(http.server.BaseHTTPRequestHandler):
             f = json.loads(data).get('path')
             if f and f not in DOLPHINS: return self.send(400, {'error': 'bad request'})
             if not f and not PICKING.acquire(blocking=False): return self.send(400, {'error': 'The window for choosing a program is already open. It may be behind the browser.'})
-            try: f = f or pick('Choose Dolphin.exe')
+            try: f = f or pick('Choose Dolphin.exe' if WIN else 'Choose Dolphin')
             finally:
                 if not json.loads(data).get('path'): PICKING.release()
             if not f: return self.send(200, {'path': None})
-            if 'dolphin' not in os.path.basename(f).lower() or not os.path.isdir(os.path.join(os.path.dirname(f), 'Sys')): return self.send(400, {'error': 'That is not Dolphin. Choose the file Dolphin.exe in the folder Dolphin is in.'})
+            if 'dolphin' not in os.path.basename(f).lower() or not (os.path.isdir(os.path.join(os.path.dirname(f), 'Sys')) if WIN else there(f) and os.path.basename(f) != 'dolphin'): return self.send(400, {'error': 'That is not Dolphin. Choose the file Dolphin.exe in the folder Dolphin is in.' if WIN else 'That is not the Dolphin emulator.'})  # on Linux a plain "dolphin" is KDE's file manager
             with LOCK: s = settings(); s['dolphin'] = f; write(SET, json.dumps(s, indent=1).encode())
             return self.send(200, {'path': f})
         if m == 'POST' and path == '/api/dolphin/run':
@@ -1019,11 +1104,17 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.send(200, {})
         if m == 'POST' and path == '/api/open':
             j = json.loads(data)
-            if j.get('folder') in ('export', 'packs'): os.makedirs(P(j['folder']), exist_ok=True); os.startfile(P(j['folder'])); return self.send(200, {})
+            if j.get('folder') in ('export', 'packs'): os.makedirs(P(j['folder']), exist_ok=True); show_file(P(j['folder'])); return self.send(200, {})
             q = re.fullmatch('(' + STEM + r')/(\d{3})', j.get('edit', '')); f = q and P('edits', q[1], q[2] + '.png')
             if not f or not os.path.isfile(f): return self.send(404, {'error': 'no such picture'})
             ed = settings()['editor'] or shutil.which('mspaint') or ''
-            if ed == 'windows': os.startfile(f)
+            if not WIN:
+                ed = settings()['editor']
+                if ed and not there(ed): return self.send(400, {'error': 'This image editor is no longer there: ' + ed + '. Choose another one.'})
+                if not ed: show_file(f)
+                elif MAC and ed.lower().endswith('.app'): away(['open', '-a', ed, f])
+                else: away([ed, f])
+            elif ed == 'windows': os.startfile(f)
             elif ed:
                 if not os.path.lexists(ed): return self.send(400, {'error': 'This image editor is no longer there: ' + ed + '. Choose another one.'})
                 subprocess.Popen([ed, f])
@@ -1060,9 +1151,9 @@ class H(http.server.BaseHTTPRequestHandler):
 if __name__ == '__main__':
     show = '--no-browser' not in sys.argv
     try: write(P('write-test.tmp'), b''); os.remove(P('write-test.tmp'))
-    except OSError: sys.exit('The Studio cannot save files in its folder:\n' + HERE + '\nMove the whole folder somewhere else, such as C:\\TrackStudio, and start it again.\nIf it still fails, your antivirus or Windows "Controlled folder access" may be blocking it.')
+    except OSError: sys.exit('The Studio cannot save files in its folder:\n' + HERE + '\nMove the whole folder somewhere else, such as ' + ('C:\\TrackStudio' if WIN else 'your home folder') + ', and start it again.' + ('\nIf it still fails, your antivirus or Windows "Controlled folder access" may be blocking it.' if WIN else ''))
     split_bg()
-    class Srv(http.server.ThreadingHTTPServer): allow_reuse_address = False; daemon_threads = True; request_queue_size = 128
+    class Srv(http.server.ThreadingHTTPServer): allow_reuse_address = not WIN; daemon_threads = True; request_queue_size = 128
     for port in range(PORT, PORT + 10):
         url = 'http://127.0.0.1:%d/' % port
         try: srv = Srv(('127.0.0.1', port), H); break

@@ -9,7 +9,10 @@ concurrency:
   group: publish
   cancel-in-progress: false
 jobs:
+  check:  # the Linux and Mac download has to work before anything goes out
+    uses: ./.github/workflows/check.yml
   download:  # a new version number makes a new download
+    needs: check
     runs-on: windows-latest
     permissions:
       contents: write
@@ -32,10 +35,10 @@ jobs:
         run: |
           python tools/make_release.py out
           if [ "${{ steps.v.outputs.make }}" = again ]; then  # only for a download nobody has yet
-            gh release upload "v${{ steps.v.outputs.v }}" out/GX-Track-Texture-Studio.zip --clobber
+            gh release upload "v${{ steps.v.outputs.v }}" out/GX-Track-Texture-Studio.zip out/GX-Track-Texture-Studio-Linux-Mac.tar.gz --clobber
             gh release edit "v${{ steps.v.outputs.v }}" --notes-file out/notes.md
           else
-            gh release create "v${{ steps.v.outputs.v }}" out/GX-Track-Texture-Studio.zip --target "$GITHUB_SHA" --title "GX Track Texture Studio v${{ steps.v.outputs.v }}" --notes-file out/notes.md
+            gh release create "v${{ steps.v.outputs.v }}" out/GX-Track-Texture-Studio.zip out/GX-Track-Texture-Studio-Linux-Mac.tar.gz --target "$GITHUB_SHA" --title "GX Track Texture Studio v${{ steps.v.outputs.v }}" --notes-file out/notes.md
           fi
   guide:
     needs: download

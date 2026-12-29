@@ -1,0 +1,30 @@
+name: Try it on Linux and Mac
+on:
+  workflow_call:
+  push:
+    branches-ignore: [main]
+permissions:
+  contents: read
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {on: ubuntu-latest, py: ''}
+          - {on: ubuntu-latest, py: '3.9'}
+          - {on: ubuntu-latest, py: '3.14'}
+          - {on: ubuntu-24.04-arm, py: ''}
+          - {on: macos-latest, py: ''}
+          - {on: macos-latest, py: '3.9'}
+          - {on: macos-15-intel, py: ''}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.py != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.py }}
+      - run: python3 tools/unix_package.py studio out.tar.gz
+      - run: python3 tools/check_unix.py out.tar.gz

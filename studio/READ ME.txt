@@ -9,13 +9,14 @@ This download contains no game files. You need your own copy of the game.
 
 
 WHAT YOU NEED
-- A 64-bit Windows 10 or 11 PC and an up-to-date browser, such as Chrome or Edge
+- A 64-bit Windows 10 or 11 PC, a Mac, or a Linux computer (also a Steam Deck in
+  desktop mode), and an up-to-date browser, such as Chrome, Edge or Firefox
 - Your own F-Zero GX as an ISO file (.iso, .gcm, .ciso or .gcz). Only the US
   version was tested. If yours is .rvz, right-click the game in Dolphin, choose
   Convert File, and pick ISO.
 
 
-STARTING
+STARTING ON WINDOWS
 1. Unzip the whole download somewhere, such as Documents. Do not start it from
    inside the zip.
 2. Double-click "Start Track Studio.bat". Windows may ask first, because the
@@ -26,15 +27,40 @@ STARTING
    to works too.
 
 
+STARTING ON A MAC
+1. Double-click the download to unpack it, and move the folder to your home
+   folder or Documents.
+2. Double-click "Start Track Studio.command". The first time, macOS says it
+   cannot check who made it. Open System Settings > Privacy & Security, scroll
+   down, press "Open Anyway", and start the file again.
+3. If macOS offers to install the "command line developer tools", choose
+   Install: they are free, from Apple, and bring Python, which the Studio needs.
+   Start the file again when that is done.
+A window opens, and then your browser. Keep the window open.
+
+
+STARTING ON LINUX
+1. Unpack the download: right-click it and choose Extract.
+2. Right-click "Start Track Studio.sh" and choose "Run as a Program" (GNOME), or
+   double-click it and choose "Execute" (KDE, Steam Deck). In a terminal:
+   ./"Start Track Studio.sh"
+3. It needs Python 3.8 or newer. Nearly every Linux has it already. If not,
+   install the package "python3".
+
+
+The Mac and Linux versions are new. If something does not work, please tell us:
+https://github.com/vSamGX/gx-track-texture-studio/issues
+
+
 IF IT DOES NOT START
 - Windows blocks it: delete the unzipped folder, right-click the ZIP file,
   choose Properties, tick "Unblock", press OK, and unzip it again.
-- The browser does not open: type the address from the black window into Chrome
-  or Edge. It looks like http://127.0.0.1:8377/
+- The browser does not open: type the address from the window into your browser.
+  It looks like http://127.0.0.1:8377/
 - "The Studio cannot save files in its folder": move the folder somewhere else,
   such as C:\TrackStudio.
 - You have an older copy: close its black window and use this one instead.
-- Nothing else to install: Python comes with it, in the "python" folder.
+- Nothing else to install on Windows: Python comes with it, in the "python" folder.
 
 
 TRY THIS FIRST
@@ -53,9 +79,9 @@ TESTING YOUR TRACK
 Press "Test track...", then "Play in Dolphin". The Studio builds the track and
 starts Dolphin with it. Your game is not changed, and nothing needs copying.
 Your track is the first race of every cup. This needs Dolphin 5.0-15407 or
-newer (dolphin-emu.org).
+newer (dolphin-emu.org). On Linux the Studio also finds Dolphin from Flathub.
 "GX decomp" in the same window is only for people who have the Piconet test
-build.
+build. It is only there on Windows.
 
 
 PUTTING TRACKS INTO YOUR GAME
