@@ -28,21 +28,20 @@ function tpl(d){const v=new DataView(d.buffer,d.byteOffset,d.byteLength),n=v.get
   for(const x of t)if(!x.empty){x.end=offs.find(o=>o>x.off);x.fmtName=FMT[x.fmt][0];x.grey=x.fmt<2}
   return t}
 const e5=x=>(x*255/31+.5)|0,e6=x=>(x*255/63+.5)|0,e4=x=>x*17,e3=x=>(x*255/7+.5)|0;
-function decode(d,x){const{fmt,w,h,off}=x,[,tw,th]=FMT[fmt],px=new Uint8ClampedArray(w*h*4);let p=off;const g=()=>p<d.length?d[p++]:(p++,0);
-  const put=(X,Y,r,G,b,a)=>{if(X<w&&Y<h){const q=(Y*w+X)*4;px[q]=r;px[q+1]=G;px[q+2]=b;px[q+3]=a}};
-  for(let ty=0;ty<h;ty+=th)for(let tx=0;tx<w;tx+=tw){
-    if(fmt===14)for(let s=0;s<4;s++){const c0=g()<<8|g(),c1=g()<<8|g(),bx=tx+(s&1)*4,by=ty+(s>>1)*4,P=[[e5(c0>>11),e6(c0>>5&63),e5(c0&31),255],[e5(c1>>11),e6(c1>>5&63),e5(c1&31),255]];
-        const m=(a,b)=>[0,1,2].map(k=>Math.floor((P[0][k]*a+P[1][k]*b)/(a+b)));
-        if(c0>c1){P.push([...m(2,1),255],[...m(1,2),255])}else{const q=m(1,1);P.push([...q,255],[...q,0])}
-        for(let y=0;y<4;y++){const r=g();for(let X=0;X<4;X++)put(bx+X,by+y,...P[r>>(6-2*X)&3])}}
-    else if(fmt===6){const s=p;p+=64;for(let y=0;y<4;y++)for(let X=0;X<4;X++){const k=s+(y*4+X)*2;put(tx+X,ty+y,d[k+1],d[k+32],d[k+33],d[k])}}
-    else for(let y=0;y<th;y++)for(let X=0;X<tw;X++){
-      if(fmt===0){const b=g();put(tx+X,ty+y,e4(b>>4),e4(b>>4),e4(b>>4),255);X++;put(tx+X,ty+y,e4(b&15),e4(b&15),e4(b&15),255)}
-      else if(fmt===1){const b=g();put(tx+X,ty+y,b,b,b,255)}
-      else if(fmt===2){const b=g(),i=e4(b&15);put(tx+X,ty+y,i,i,i,e4(b>>4))}
-      else if(fmt===3){const a=g(),i=g();put(tx+X,ty+y,i,i,i,a)}
-      else{const v=g()<<8|g();if(fmt===4)put(tx+X,ty+y,e5(v>>11),e6(v>>5&63),e5(v&31),255);
-        else if(v&0x8000)put(tx+X,ty+y,e5(v>>10&31),e5(v>>5&31),e5(v&31),255);else put(tx+X,ty+y,e4(v>>8&15),e4(v>>4&15),e4(v&15),e3(v>>12&7))}}}
+// pixels are written as whole 32-bit numbers (red in the lowest byte); a texture that is not a whole number of tiles wide or high is cut off at its edge
+const N=Uint32Array,T5=N.from({length:32},(_,x)=>e5(x)),T6=N.from({length:64},(_,x)=>e6(x)),G4=N.from({length:16},(_,x)=>e4(x)*0x10101),W565=N.from({length:65536},(_,v)=>(T5[v>>11]|T6[v>>5&63]<<8|T5[v&31]<<16|255<<24)>>>0),W5A3=N.from({length:65536},(_,v)=>(v&0x8000?T5[v>>10&31]|T5[v>>5&31]<<8|T5[v&31]<<16|255<<24:e4(v>>8&15)|e4(v>>4&15)<<8|e4(v&15)<<16|e3(v>>12&7)<<24)>>>0);
+function decode(d,x){const{fmt,w,h,off}=x,[,tw,th,bits]=FMT[fmt],px=new Uint8ClampedArray(w*h*4),O=new Uint32Array(px.buffer),need=off+levelSize(fmt,w,h);let p=off;if(need>d.length){const e=new Uint8Array(need);e.set(d);d=e}
+  for(let ty=0;ty<h;ty+=th)for(let tx=0;tx<w;tx+=tw){const Y1=Math.min(th,h-ty),X1=Math.min(tw,w-tx),at=ty*w+tx;
+    if(fmt===14)for(let s=0;s<4;s++){const c0=d[p]<<8|d[p+1],c1=d[p+2]<<8|d[p+3],bx=(s&1)*4,by=(s>>1)*4,a=W565[c0],b=W565[c1],r0=a&255,g0=a>>8&255,b0=a>>16&255,r1=b&255,g1=b>>8&255,b1=b>>16&255;let c,e;
+        if(c0>c1){c=((r0*2+r1)/3|0)|((g0*2+g1)/3|0)<<8|((b0*2+b1)/3|0)<<16|255<<24;e=((r0+r1*2)/3|0)|((g0+g1*2)/3|0)<<8|((b0+b1*2)/3|0)<<16|255<<24}else{e=r0+r1>>1|g0+g1>>1<<8|b0+b1>>1<<16;c=e|255<<24}
+        const yn=Math.min(4,Y1-by),xn=Math.min(4,X1-bx);for(let y=0;y<yn;y++){const r=d[p+4+y];let q=at+(by+y)*w+bx;for(let X=0;X<xn;X++){const k=r>>6-2*X&3;O[q++]=k===0?a:k===1?b:k===2?c:e}}p+=8}
+    else if(fmt===6){for(let y=0;y<Y1;y++)for(let X=0;X<X1;X++){const k=p+(y*4+X)*2;O[at+y*w+X]=d[k+1]|d[k+32]<<8|d[k+33]<<16|d[k]<<24}p+=64}
+    else{const row=tw*bits/8;for(let y=0;y<Y1;y++){let q=at+y*w,k=p+y*row;
+      if(fmt===0)for(let X=0;X<X1;X++){const b=d[k+(X>>1)];O[q++]=G4[X&1?b&15:b>>4]|255<<24}
+      else if(fmt===1)for(let X=0;X<X1;X++)O[q++]=d[k++]*0x10101|255<<24;
+      else if(fmt===2)for(let X=0;X<X1;X++){const b=d[k++];O[q++]=G4[b&15]|(b>>4)*17<<24}
+      else if(fmt===3)for(let X=0;X<X1;X++,k+=2)O[q++]=d[k+1]*0x10101|d[k]<<24;
+      else{const L=fmt===4?W565:W5A3;for(let X=0;X<X1;X++,k+=2)O[q++]=L[d[k]<<8|d[k+1]]}}p+=row*th}}
   return px}
 // one 4x4 CMPR block
 function dxt(B,out,o){let tr=false,n=0;const C=[];for(let k=0;k<16;k++){if(B[k*4+3]<128)tr=true;else{C.push([B[k*4],B[k*4+1],B[k*4+2]]);n++}}
@@ -74,9 +73,9 @@ function encodeLevel(px,w,h,fmt){const[,tw,th]=FMT[fmt],out=new Uint8Array(level
       else{if(fmt===4)v=Math.round(R*31/255)<<11|Math.round(G*63/255)<<5|Math.round(b*31/255);
         else v=a>=238?0x8000|Math.round(R*31/255)<<10|Math.round(G*31/255)<<5|Math.round(b*31/255):Math.round(a*7/255)<<12|Math.round(R/17)<<8|Math.round(G/17)<<4|Math.round(b/17);out[o++]=v>>8;out[o++]=v&255}}}
   return out}
-function half(px,w,h){const W=Math.max(1,w>>1),H=Math.max(1,h>>1),o=new Uint8ClampedArray(W*H*4);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let r=0,g=0,b=0,a=0;for(let k=0;k<4;k++){const q=(Math.min(h-1,y*2+(k>>1))*w+Math.min(w-1,x*2+(k&1)))*4,A=px[q+3];r+=px[q]*A;g+=px[q+1]*A;b+=px[q+2]*A;a+=A}
-    const q=(y*W+x)*4;if(a){o[q]=r/a;o[q+1]=g/a;o[q+2]=b/a}o[q+3]=a/4}return[o,W,H]}
+function half(px,w,h){const W=Math.max(1,w>>1),H=Math.max(1,h>>1),o=new Uint8ClampedArray(W*H*4);let q=0;
+  for(let y=0;y<H;y++){const y0=Math.min(h-1,y*2)*w,y1=Math.min(h-1,y*2+1)*w;for(let x=0;x<W;x++,q+=4){const x0=Math.min(w-1,x*2),x1=Math.min(w-1,x*2+1),i=(y0+x0)*4,j=(y0+x1)*4,k=(y1+x0)*4,l=(y1+x1)*4,A=px[i+3],B=px[j+3],C=px[k+3],D=px[l+3],a=A+B+C+D;
+    if(a){o[q]=(px[i]*A+px[j]*B+px[k]*C+px[l]*D)/a;o[q+1]=(px[i+1]*A+px[j+1]*B+px[k+1]*C+px[l+1]*D)/a;o[q+2]=(px[i+2]*A+px[j+2]*B+px[k+2]*C+px[l+2]*D)/a}o[q+3]=a/4}}return[o,W,H]}
 // All mip levels, cut to the room this texture has in the file (GX itself drops the smallest levels of some CMPR textures).
 function encode(px,x){const parts=[];let w=x.w,h=x.h,n=0;const room=x.end-x.off;
   for(let l=0;l<Math.max(1,x.lv);l++){const e=encodeLevel(px,w,h,x.fmt);parts.push(e);n+=e.length;if(l+1<x.lv)[px,w,h]=half(px,w,h)}
@@ -86,22 +85,27 @@ function gma(d){const v=new DataView(d.buffer,d.byteOffset,d.byteLength),n=v.get
     out.push({i,name:str(nb+v.getUint32(12+i*8)),sf,c:[v.getFloat32(b+8),v.getFloat32(b+12),v.getFloat32(b+16)],r:v.getFloat32(b+20),nt,o1,o2,b,hs})}
   const bs=out.map(m=>m.b).concat(d.length).sort((a,b)=>a-b);for(const m of out)m.end=bs.find(b=>b>m.b);out.count=n;return out}
 // Vertices: position 3, normal 3, colour 4, three UV sets = 16 floats
+// SV = the strip being read, FV = the triangles made so far, F0 = how many numbers those are
+let SV=new Float32Array(1<<16),FV=new Float32Array(1<<18),F0=0;
+const room=n=>{if(n*16>SV.length)SV=new Float32Array(n*32)};
+function strip(n,flip){if(n<3)return;const more=F0+(n-2)*48;if(more>FV.length){const g=new Float32Array(Math.max(more,FV.length*2));g.set(FV.subarray(0,F0));FV=g}let o=F0;for(let i=0;i+2<n;i++){const s=(i&1)!==flip?16:0,a=i*16;for(let k=0;k<16;k++){FV[o+k]=SV[a+s+k];FV[o+16+k]=SV[a+16-s+k];FV[o+32+k]=SV[a+32+k]}o+=48}F0=o}
 function meshes(d,m){const v=new DataView(d.buffer,d.byteOffset,d.byteLength),mats=[],out=[];
   for(let k=0;k<m.nt;k++){const q=m.b+0x40+k*0x20;mats.push({fl:v.getUint32(q),tex:v.getUint16(q+4),strength:d[q+12],blend:v.getUint32(q+16)})}
   const ind=m.sf&0x18,s16=m.sf&1;let p=m.b+m.hs,pool,ip;
   if(ind){pool=p+v.getUint32(p+8);ip=p+v.getUint32(p+12);p+=0x20}
   for(let k=0;k<m.o1+m.o2;k++){const rf=v.getUint32(p),vf=v.getUint32(p+0x1c),c1=v.getUint32(p+0x28),c2=v.getUint32(p+0x2c),secf=d[p+0x13],T=[0,1,2].map(i=>v.getUint16(p+0x16+i*2)).filter(t=>t!==0xffff);
-    const h={rf,vf,alpha:k>=m.o1,mat:[...d.subarray(p+4,p+7),d[p+0x11]].map(x=>x/255),amb:[...d.subarray(p+8,p+11)].map(x=>x/255),blend:v.getUint32(p+0x40),layers:T.map(t=>mats[t]),v:null,o:p,vc:[]},F=[];
-    const tri=(S,flip)=>{for(let i=0;i+2<S.length;i++){const a=(i&1)!==flip?[1,0,2]:[0,1,2];for(const j of a)F.push(...S[i+j])}};
-    if(ind){[c1,c2].forEach((sz,sec)=>{let u=0;while(u<sz){const L=v.getInt32(ip);ip+=4;const S=[];for(let i=0;i<L;i++){const q=pool+v.getInt32(ip);ip+=4;const f=j=>v.getFloat32(q+j*4);S.push([f(0),f(1),f(2),f(3),f(4),f(5),...(vf&0x800?[...d.subarray(q+48,q+52)].map(x=>x/255):[1,1,1,1]),f(6),f(7),f(8),f(9),f(10),f(11)])}u+=1+L;tri(S,sec)}})}
-    else{const seg=(q,e,flip)=>{q++;while(q<e-3&&d[q]){if((d[q]&0xf8)!==0x98)throw Error(m.name+': bad draw command '+d[q]);const n=v.getUint16(q+1);q+=3;const S=[];
-          for(let i=0;i<n;i++){const N=s16?()=>{const r=v.getInt16(q)/8192;q+=2;return r}:()=>{const r=v.getFloat32(q);q+=4;return r};
-            if(vf&1)q++;const r=[N(),N(),N()];r.push(...(vf&0x400?[N(),N(),N()]:[0,1,0]));if(vf&0x2000000){r[3]=v.getFloat32(q);r[4]=v.getFloat32(q+4);r[5]=v.getFloat32(q+8);q+=36}if(vf&0x800){h.vc.push(q);r.push(d[q]/255,d[q+1]/255,d[q+2]/255,d[q+3]/255);q+=4}else r.push(1,1,1,1);
-            for(const b of[0x2000,0x4000,0x8000])if(vf&b)r.push(N(),N());else r.push(r[10]||0,r[11]||0);S.push(r)}
-          tri(S,flip)}};
+    const h={rf,vf,alpha:k>=m.o1,mat:[...d.subarray(p+4,p+7),d[p+0x11]].map(x=>x/255),amb:[...d.subarray(p+8,p+11)].map(x=>x/255),blend:v.getUint32(p+0x40),layers:T.map(t=>mats[t]),v:null,o:p,vc:[]};
+    F0=0;
+    if(ind){for(let sec=0;sec<2;sec++){const sz=sec?c2:c1;let u=0;while(u<sz){const L=v.getInt32(ip);ip+=4;room(L);for(let i=0,k=0;i<L;i++){const q=pool+v.getInt32(ip);ip+=4;for(let j=0;j<6;j++)SV[k++]=v.getFloat32(q+j*4);if(vf&0x800)for(let j=48;j<52;j++)SV[k++]=d[q+j]/255;else for(let j=0;j<4;j++)SV[k++]=1;for(let j=6;j<12;j++)SV[k++]=v.getFloat32(q+j*4)}u+=1+L;strip(L,sec)}}}
+    else{const num=s16?q=>v.getInt16(q)/8192:q=>v.getFloat32(q),Z=s16?2:4;const seg=(q,e,flip)=>{q++;while(q<e-3&&d[q]){if((d[q]&0xf8)!==0x98)throw Error(m.name+': bad draw command '+d[q]);const n=v.getUint16(q+1);q+=3;room(n);
+          for(let i=0,k=0;i<n;i++,k+=16){if(vf&1)q++;SV[k]=num(q);SV[k+1]=num(q+Z);SV[k+2]=num(q+Z*2);q+=Z*3;if(vf&0x400){SV[k+3]=num(q);SV[k+4]=num(q+Z);SV[k+5]=num(q+Z*2);q+=Z*3}else{SV[k+3]=0;SV[k+4]=1;SV[k+5]=0}
+            if(vf&0x2000000){SV[k+3]=v.getFloat32(q);SV[k+4]=v.getFloat32(q+4);SV[k+5]=v.getFloat32(q+8);q+=36}if(vf&0x800){h.vc.push(q);for(let j=0;j<4;j++)SV[k+6+j]=d[q+j]/255;q+=4}else for(let j=6;j<10;j++)SV[k+j]=1;
+            if(vf&0x2000){SV[k+10]=num(q);SV[k+11]=num(q+Z);q+=Z*2}else SV[k+10]=SV[k+11]=0;
+            for(let j=12,b=0x4000;j<16;j+=2,b=0x8000)if(vf&b){SV[k+j]=num(q);SV[k+j+1]=num(q+Z);q+=Z*2}else{SV[k+j]=SV[k+10]||0;SV[k+j+1]=SV[k+11]||0}}
+          strip(n,flip)}};
       const q=p+0x60;seg(q,q+c1,0);seg(q+c1,q+c1+c2,1);p=q+c1+c2;
       if(secf&0xc){const c3=v.getUint32(p+8),c4=v.getUint32(p+12);p+=0x20;seg(p,p+c3,0);seg(p+c3,p+c3+c4,1);p+=c3+c4}}
-    if(ind)p+=0x60;h.e=p;h.v=new Float32Array(F);out.push(h)}
+    if(ind)p+=0x60;h.e=p;h.v=FV.slice(0,F0);out.push(h)}
   return out}
 const D2R=Math.PI/180;
 // position, Z*Y*X rotation (degrees) and scale -> 3x4 rows, the order background.c applies them in

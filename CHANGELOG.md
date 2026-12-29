@@ -1,5 +1,31 @@
 # What's new
 
+## 0.6.1
+
+The Studio now also runs on Linux and Mac, swaps are much faster, and theme swaps between the original tracks stay closer to the game.
+
+**Faster**
+
+- **Swapping themes** takes less than half the time, and going back to a theme you just had is nearly instant.
+- **The 3D view** draws the same picture with about a third of the work, so riding and flying are smoother.
+
+**Better theme swaps between the original tracks**
+
+- **Objects move as in the game.** Copied objects that turn, swing or travel now follow the original movement exactly: Mute City's diner sign no longer flips over, R.O.B. moves in one piece again, and the trolley hangs on its yellow wire all the way round.
+- **Bridges, gates and halls stand over straight road,** square to it, with the road through the middle, such as the start hall of Multiplex.
+- **Hardly any objects stand inside each other.** Every object now checks the space that others already fill.
+- **More free memory.** About six out of seven swaps between original tracks now stay under 90 %, and all of them fit. The longest tracks, such as Thunder Road, need more for their new road and rails.
+- **Clean roads on Mobius Ring and Double Branches.** Road styles fit both sides of the road without loose slabs or doubled lines.
+- **Smooth lines into pipes.** Where a flat road bends into a pipe, as on Half Pipe and Long Pipe, the painted lines now run through without steps or smears.
+- **Fuller scenes on cramped tracks.** Where memory is short, as on Slim-line Slits, the Studio looks for the choice of objects that fills the view best.
+- Objects you already moved by hand stay where you put them.
+
+**Linux and Mac**
+
+- **Linux** (also a Steam Deck in desktop mode) and **Mac**: one download for both, for Intel, AMD, ARM and Apple processors. It finds Dolphin, also from Flathub, and your image editors, uses the system's own windows for choosing files, and updates itself like the Windows version. On a Mac the hotkeys use ⌘.
+- These versions are new. Starting, choosing a game, handing a test to Dolphin and updating were checked on Linux and Mac machines with stand-ins for the game and Dolphin. Nobody has made a track on them yet, so please tell us how it goes.
+- Racing in the GX decomp (Piconet) is still only for Windows.
+
 ## 0.6.0
 
 The biggest update so far: moving objects, rain shelters, your tracks as a ready-to-play ISO, 3D track previews, updates that install themselves, and a full clean-up of the theme swaps.

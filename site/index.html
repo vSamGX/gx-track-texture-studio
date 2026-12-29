@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>GX Track Texture Studio</title>
-<meta name="description" content="A free, fan-made tool for Windows that gives F-Zero GX tracks a new look.">
+<meta name="description" content="A free, fan-made tool for Windows, Linux and Mac that gives F-Zero GX tracks a new look.">
 <meta property="og:title" content="GX Track Texture Studio">
 <meta property="og:image" content="https://vsamgx.github.io/gx-track-texture-studio/pics/thunderhead.jpg">
 <link rel="icon" href="pics/logo.png">
@@ -38,8 +38,8 @@ a{color:inherit}.get{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:cente
 .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:22px}figure{margin:0;display:grid;gap:8px;align-content:start}figure img{width:100%;height:auto;display:block;border-radius:4px}figcaption{font-size:15px}.wide{grid-column:1/-1}
 </style></head><body>
 <header class="band"><div class="in"><h1>Give F-Zero GX tracks a new look</h1>
-<p>GX Track Texture Studio is a free, fan-made tool for Windows. You open a track in 3D, change how it looks, and race it in the game. The road keeps its shape. Everything around it is yours to restyle.</p>
-<p class="get"><a class="dl" href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip">Download for Windows</a> <span>Version {{VERSION}}. You need your own copy of the game. <a href="https://github.com/vSamGX/gx-track-texture-studio">See it on GitHub</a></span></p></div></header>
+<p>GX Track Texture Studio is a free, fan-made tool for Windows, Linux and Mac. You open a track in 3D, change how it looks, and race it in the game. The road keeps its shape. Everything around it is yours to restyle.</p>
+<p class="get"><a class="dl" href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip">Download for Windows</a> <a class="dl" href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio-Linux-Mac.tar.gz">Linux and Mac</a> <span>Version {{VERSION}}. You need your own copy of the game. <a href="https://github.com/vSamGX/gx-track-texture-studio">See it on GitHub</a></span></p></div></header>
 <section class="play" aria-label="See it in the game"><div class="in show">
 <div class="tv"><video id="scene" width="800" height="600" poster="demo/city-own.jpg" muted loop playsinline preload="none" aria-label="The Blue Falcon starts a race on Twist Road"></video></div>
 <div class="pick"><h2>One track, sixteen looks</h2>
@@ -74,7 +74,7 @@ a{color:inherit}.get{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:cente
 <section class="band dark"><div class="in"><h2>What has been tested</h2><div class="two"><div><h3>Checked and working</h3><ul class="ok"><li>Restyled tracks, imported tracks and imported 3D models, raced in Dolphin with the console’s normal memory.</li><li>Races in the PC version built from the GX decompilation. It needs Piconet’s test build and can’t show every change.</li><li>Models in GLB, glTF, FBX, OBJ, DAE, STL, PLY, 3DS, 3MF, OFF, SMD and VOX. BLEND files work if Blender is installed.</li></ul></div>
 <div><h3>Not tested yet</h3><ul class="q"><li>A real GameCube or a modded Wii. Tracks are built to fit the console’s limits, but nobody has raced one there yet.</li><li>Exported tracks in the European and Japanese versions of the game.</li><li>PMX and VRM models.</li></ul></div></div></div></section>
 
-<footer class="band dark"><div class="in"><h2>To use it you need</h2><p>A 64-bit Windows 10 or 11 PC, a current browser such as Chrome or Edge, and your own F-Zero GX disc image. Racing your tracks takes Dolphin. Unzip the download, start the .bat file, and choose your game.</p><p class="small">This guide describes version {{VERSION}}. A fan project, not made or approved by Nintendo. F-Zero is a trademark of Nintendo.</p></div></footer>
+<footer class="band dark"><div class="in"><h2>To use it you need</h2><p>A 64-bit Windows 10 or 11 PC, a Mac or a Linux computer, a current browser such as Chrome or Edge, and your own F-Zero GX disc image. Racing your tracks takes Dolphin. Unzip the download, start the .bat file (on Linux .sh, on a Mac .command), and choose your game.</p><p class="small">This guide describes version {{VERSION}}. A fan project, not made or approved by Nintendo. F-Zero is a trademark of Nintendo.</p></div></footer>
 <script>{
 const $=q=>document.querySelector(q);
 const L={City:{sky:['#1d2f52','#e8766b'],sun:'#ffd9a0',ground:'#2a2438',far:'#6d4a68',a:'#3d3352',b:'#ffcf5c',kind:0,road:['#4a4a5c','#565669']},

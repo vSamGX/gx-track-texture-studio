@@ -1,7 +1,7 @@
 <p align="center"><img src="site/pics/logo.png" width="120" alt="GX Track Texture Studio logo"></p>
 <h1 align="center">GX Track Texture Studio</h1>
 <p align="center">Give F-Zero GX tracks a new look: textures, skies, scenery, roads and light, in a 3D view.</p>
-<p align="center"><a href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip"><b>Download for Windows</b></a> · <a href="https://vsamgx.github.io/gx-track-texture-studio/">Visual guide</a> · <a href="CHANGELOG.md">What's new</a></p>
+<p align="center"><a href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip"><b>Download for Windows</b></a> · <a href="https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio-Linux-Mac.tar.gz"><b>Linux and Mac</b></a> · <a href="https://vsamgx.github.io/gx-track-texture-studio/">Visual guide</a> · <a href="CHANGELOG.md">What's new</a></p>
 
 ![The editor with a new theme on Twist Road](site/pics/editor.jpg)
 
@@ -29,13 +29,15 @@ This is an early version and it changes often. It is a fan project, not made or 
 
 ## Getting started
 
-You need a 64-bit Windows 10 or 11 PC, a current browser such as Chrome or Edge, and your own F-Zero GX disc image (`.iso`, `.gcm`, `.ciso` or `.gcz`). Only the US version has been tested.
+You need a 64-bit Windows 10 or 11 PC, a Mac or a Linux computer, a current browser such as Chrome or Edge, and your own F-Zero GX disc image (`.iso`, `.gcm`, `.ciso` or `.gcz`). Only the US version has been tested.
 
 1. [Download the zip](https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio.zip) and unzip all of it.
 2. Double-click **Start Track Studio.bat**. If Windows asks, choose *More info*, then *Run anyway*. Keep the black window open.
 3. Choose your game. The Studio only reads it and never changes it.
 
-There is nothing else to install. Everything runs on your own PC. If it doesn't start, see [READ ME.txt](studio/READ%20ME.txt).
+**On Linux or a Mac:** take the [Linux and Mac download](https://github.com/vSamGX/gx-track-texture-studio/releases/latest/download/GX-Track-Texture-Studio-Linux-Mac.tar.gz), unpack it, and start `Start Track Studio.sh` (Linux) or `Start Track Studio.command` (Mac). A Mac asks first: allow it under *System Settings > Privacy & Security > Open Anyway*. Both need Python 3.8 or newer, which nearly every Linux has and a Mac offers to install. These versions are new, so please say how it goes.
+
+There is nothing else to install on Windows. Everything runs on your own PC. If it doesn't start, see [READ ME.txt](studio/READ%20ME.txt).
 
 ## Good to know
 
@@ -52,7 +54,7 @@ There is nothing else to install. Everything runs on your own PC. If it doesn't 
 | `site/` | The visual guide |
 | `tools/` | Scripts that build the download and the guide |
 
-To run it from source, install Python 3.8 or newer and start `studio/Start Track Studio.bat`.
+To run it from source, install Python 3.8 or newer and start `studio/Start Track Studio.bat` (Windows), `.sh` (Linux) or `.command` (Mac).
 Every change on `main` updates the guide by itself. A new version number in `studio/app/version.js` also makes a new download.
 
 ## Thanks

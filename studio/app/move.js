@@ -52,4 +52,4 @@ function bake(o,an,C){an=clean(an);if(!an)return o;const m0=o.anim?GX.pose(o,0)|
   // blinking: the game's own on/off curve
   if(an.bl){const n=T.N.bl,E=[];const state=u=>{const x=u*n+ph;return x-Math.floor(x)<an.bl.on};const at=[0];for(let i=0;i<=n+1;i++)for(const e of[i-ph,i+an.bl.on-ph]){const u=e/n;if(u>1e-6&&u<1-1e-6)at.push(u)}at.sort((a,b)=>a-b);for(const u of at){const s=state(u+1e-5)?1:0;if(!E.length||E[E.length-1][2]!==s)E.push([0,u*L,s,0,0])}K[9]=E}
   const v0=V.map(v=>v[0]);return{...rest,scale:v0.slice(0,3),rot:v0.slice(3,6),pos:v0.slice(6,9),m:GX.trs(v0.slice(6,9),v0.slice(3,6),v0.slice(0,3)),anim:{mask:0x10000,start:0,end:L*60,K}}}
-const api={clean,bake,route,times,bytes:o=>o.anim?o.anim.K.reduce((s,k)=>s+k.length*20,300):0};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MOVE=api})(typeof self!=='undefined'?self:globalThis);
+const api={keys,angles,clean,bake,route,times,bytes:o=>o.anim?o.anim.K.reduce((s,k)=>s+k.length*20,300):0};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.MOVE=api})(typeof self!=='undefined'?self:globalThis);

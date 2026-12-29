@@ -1,7 +1,7 @@
 'use strict';
 // ---------- the page: the list of custom tracks and the import window
 const baseName=n=>CAT.courses.find(c=>c.n===n&&!c.slot)?.name||n;
-const customLoad=async()=>{CUST.merge(CAT,await(await api('GET','api/custom')).json());TEXL=null;await work({op:'reset'});const s=$('#course'),v=s.value;fillSel(s,...groups());s.value=cur?.n||v};
+const customLoad=async()=>{CUST.merge(CAT,await(await api('GET','api/custom')).json());TEXL=null;RAW.clear();await work({op:'reset'});const s=$('#course'),v=s.value;fillSel(s,...groups());s.value=cur?.n||v};
 const slotSel=v=>{const s=el('select',{ariaLabel:'Track it replaces in the game'},...groups(c=>!c.slot&&+c.n<37));s.value=v;return s};
 const customFail=(d,e)=>{console.error(e);const w=d.querySelector('.cmsg');w.hidden=false;w.className='cmsg warn';w.textContent=e.message};
 async function customImport(d,files){const say=t=>{const w=d.querySelector('.cmsg');w.hidden=!t;w.className='cmsg dim';w.textContent=t};try{say('Reading the files…');let L=files.map(f=>({path:f.webkitRelativePath||f.name,read:async()=>new Uint8Array(await f.arrayBuffer())}));const zips=files.filter(f=>/\.zip$/i.test(f.name));for(const z of zips)L.push(...(await CUST.unzip(new Uint8Array(await z.arrayBuffer()))).map(x=>({...x,path:z.name.replace(/\.zip$/i,'')+'/'+x.path})));
