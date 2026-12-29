@@ -89,7 +89,7 @@ for _ in range(60):
     time.sleep(.5)
     try: now = J(ask('GET', '/api/hello'))
     except OSError: continue
-    if now.get('v') == '99.0.1': break
+    if now.get('pid') != h.get('pid'): break
 check('updates itself', now.get('v') == '99.0.1' and now['pid'] != h.get('pid'), (now, got('studio')[-6:])); check('keeps the work and the launcher', open(pic, 'rb').read() == b'png' and os.access(os.path.join(HERE, START), os.X_OK) and J(ask('GET', '/api/settings'))['found'])
 check('stops after an update', stop(p)); time.sleep(.5)
 try: ask('GET', '/api/hello'); check('nothing stays running', False)

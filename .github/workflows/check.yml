@@ -12,7 +12,7 @@ jobs:
       matrix:
         include:
           - {on: ubuntu-latest, py: ''}
-          - {on: ubuntu-latest, py: '3.9'}
+          - {on: ubuntu-22.04, py: '3.8'}
           - {on: ubuntu-latest, py: '3.14'}
           - {on: ubuntu-24.04-arm, py: ''}
           - {on: macos-latest, py: ''}
