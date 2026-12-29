@@ -4,9 +4,13 @@ originals/ (untouched copies), styles/ (the new skies, roads and environments), 
 reverted/ (edits you reverted), thumbs/ (small pictures of the tracks), packs/ (mod packs you made), export/ (files for the game), piconet/ (the tracks you raced in Piconet), models/ (3D models you imported), test/ (the last test build for Dolphin)."""
 import glob, http.server, io, json, os, re, shutil, struct, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser, zipfile, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = int(os.environ.get('PORT') or 8377)
-SET = os.path.join(HERE, 'settings.json'); DEF = {'game': '', 'editor': '', 'piconet': '', 'dolphin': ''}
-P = lambda *a: os.path.join(HERE, *a)
+SET = os.path.join(HERE, 'settings.json'); DEF = {'game': '', 'editor': '', 'piconet': '', 'dolphin': '', 'update': 'tell'}
 BASE = r'(?:st\d{2,3}|bg_[a-z_]+)'; STEM = r'(?:st\d{2,3}@' + BASE + r'|st\d{2,3}|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon'}
+# A second set of work files, for making an ISO with mods in it while the user's own tracks stay as they are. The page opens at /scratch/ and sees those instead.
+WORK = threading.local(); APART = {'edits', 'projects', 'saves', 'reverted', 'export', 'test', 'thumbs'}
+def P(*a):
+    if a and getattr(WORK, 'on', False) and (a[0] in APART or a[0] == 'models' and len(a) > 1 and not os.path.exists(os.path.join(HERE, *a[:2]))): return os.path.join(HERE, 'iso', 'work', *a)
+    return os.path.join(HERE, *a)
 def settings():
     s = dict(DEF)
     try: s.update(json.load(open(SET, encoding='utf-8')))
@@ -63,7 +67,7 @@ from tkinter import filedialog as d
 title,kind,at=sys.argv[1:4]
 r=t.Tk();r.withdraw();r.attributes('-topmost',True);r.update()
 if kind=='folder': f=d.askdirectory(parent=r,title=title,mustexist=True,**({'initialdir':at} if at else {}))
-else: f=d.askopenfilename(parent=r,title=title,filetypes=[('Programs','*.exe')] if kind=='exe' else [('GameCube disc images','*.iso *.gcm *.ciso *.gcz *.rvz'),('All files','*.*')],**({'initialdir':at} if at else {}))
+else: f=d.askopenfilename(parent=r,title=title,filetypes=[('Programs','*.exe')] if kind=='exe' else [('Mods','*.zip')] if kind=='zip' else [('GameCube disc images','*.iso *.gcm *.ciso *.gcz *.rvz'),('All files','*.*')],**({'initialdir':at} if at else {}))
 sys.stdout.buffer.write(f.encode() if f else b'')"""
     r = subprocess.run([re.sub(r'pythonw\.exe$', 'python.exe', sys.executable, flags=re.I), '-I', '-c', code, title, kind, (os.environ.get('ProgramFiles') or '/') if kind == 'exe' else ''], capture_output=True, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if r.returncode: raise RuntimeError('The window for choosing could not be opened. Paste the path instead.')
@@ -214,6 +218,186 @@ def game_file(game, name):
     if not os.path.isfile(f): return None
     with open(f, 'rb') as g: return g.read()
 PROOF = 'stage/st01.tpl.lz'
+# ---------- a whole game disc (ISO) with the ticked tracks and mods in it. The game it starts from is only read; the result is always a new file
+class Base:
+    """What an ISO starts from: a disc image, or an extracted game with its sys folder. files: name -> (offset, size) in the order of the disc's own list."""
+    def __init__(self, path):
+        self.path = path; self.disc = None if os.path.isdir(path) else Disc(path)
+        if self.disc: h = self.disc.read(0, 0x440); rd = self.disc.read
+        else:
+            up = os.path.dirname(os.path.normpath(path)); S = {}
+            for n in ('boot.bin', 'bi2.bin', 'apploader.img', 'main.dol', 'fst.bin'):
+                q = os.path.join(up, 'sys', n)
+                if not os.path.isfile(q): raise ValueError('This extracted game has no sys folder with ' + n + ', so no ISO can be made from it. Choose your ISO instead.')
+                with open(q, 'rb') as g: S[n] = g.read()
+            h = S['boot.bin'][:0x440]; self.sys = S; rd = None
+        self.head = h; self.id = h[:6].decode('ascii', 'replace')
+        if not self.id.startswith('GFZ'): raise ValueError('That disc is another game, not F-Zero GX.')
+        self.dol, self.fst, size, self.fstmax = struct.unpack('>4I', h[0x420:0x430]); t = rd(self.fst, size) if rd else self.sys['fst.bin']
+        n = struct.unpack('>I', t[8:12])[0]; names = t[12 * n:]; self.files = {}; self.dirs = {''}; stack = [(n, '')]
+        for i in range(1, n):
+            while i >= stack[-1][0]: stack.pop()
+            a, b, c = struct.unpack('>III', t[12 * i:12 * i + 12]); q = a & 0xffffff; name = stack[-1][1] + names[q:names.index(b'\0', q)].decode('shift_jis')
+            if a >> 24: stack.append((c, name + '/')); self.dirs.add(name)
+            else: self.files[name] = (b, c)
+        self.size = max(1459978240, os.path.getsize(path) if self.disc and self.disc.kind == 'iso' else 0, max(a + b for a, b in self.files.values())); self.low = {k.lower(): k for k in self.files}; self.ldirs = {k.lower(): k for k in self.dirs}; self.more = {}
+        if not self.disc:  # files somebody changed or added in the extracted folder come along
+            for r, _, fs in os.walk(path):
+                for x in fs:
+                    q = os.path.join(r, x); k = os.path.relpath(q, path).replace(os.sep, '/'); s = os.path.getsize(q); o = self.low.get(k.lower())
+                    if o is None or self.files[o][1] != s: self.more[o or k] = (s, lambda q=q: open(q, 'rb').read())
+def mod_files(path, base):
+    """The game files inside somebody's mod (a zip or a folder), whatever way it is packed -> ({name in the game: (size, read)}, notes). Nothing else in it is used."""
+    out = {}; notes = []; z = None
+    if os.path.isdir(path): L = {os.path.relpath(os.path.join(r, f), path).replace(os.sep, '/'): (os.path.getsize(os.path.join(r, f)), lambda q=os.path.join(r, f): open(q, 'rb').read()) for r, _, fs in os.walk(path) for f in fs}
+    else:
+        try: z = zipfile.ZipFile(path)
+        except (zipfile.BadZipFile, OSError): raise ValueError('That file is not a zip, or it is damaged. Unpack other kinds of archives first and choose the folder.')
+        L = {i.filename.replace('\\', '/'): (i.file_size, lambda i=i: z.read(i)) for i in z.infolist() if not i.is_dir()}
+    if len(L) > 20000: raise ValueError('That holds too many files to be a mod. Choose the mod’s own folder.')
+    low = {k.lower().lstrip('/'): k for k in L}
+    def put(name, k):
+        name = name.strip('/'); d = name.rsplit('/', 1)[0] if '/' in name else ''
+        if name.lower() in ('sys/main.dol', 'main.dol') or '..' in name.split('/') or not re.fullmatch(r'[\w ./()+&!@#$%\'=,;~-]{1,120}', name): return
+        if d.lower() in base.ldirs: out[base.low.get(name.lower()) or (base.ldirs[d.lower()] + '/' if d else '') + name.rsplit('/', 1)[-1]] = L[k]
+    xmls = [k for k in L if re.search(r'(^|/)riivolution/[^/]+\.xml$', k, re.I)]
+    for x in xmls:
+        import xml.etree.ElementTree as ET
+        b = L[x][1]() if L[x][0] < 2000000 else b''
+        if not b or b'<!DOCTYPE' in b or b'<!ENTITY' in b: continue
+        try: t = ET.fromstring(b)
+        except ET.ParseError: notes.append('The list in ' + x.rsplit('/', 1)[-1] + ' could not be read.'); continue
+        g = t.find('id'); up = x[:x.lower().rindex('riivolution/')]; on = set(); opts = t.findall('.//option')
+        if g is not None and not base.id.startswith((g.get('game') or 'GFZ')[:4]): notes.append('This mod is for another version of the game (' + str(g.get('game'))[:6] + ').')
+        for o in opts:  # as Riivolution would: each option at its own default, or its first choice
+            C = o.findall('choice'); n = int(o.get('default') or 0) if (o.get('default') or '0').isdigit() else 0; c = C[(n or 1) - 1] if C and (n or 1) <= len(C) else None
+            if c is not None: on |= {p.get('id') for p in c.findall('patch')}
+            if len(C) > 1: notes.append('“' + str(o.get('name'))[:40] + '” has several choices; “' + str(c.get('name') if c is not None else '')[:40] + '” is used.')
+        for p in t.findall('patch'):
+            if on and p.get('id') not in on: continue
+            root = (p.get('root') or t.get('root') or '').strip('/'); at = lambda e: re.sub('/+', '/', up + ('' if e.startswith('/') else root + '/') + e.strip('/')).lstrip('/').lower()
+            if p.find('memory') is not None: notes.append('It also changes the running game’s memory. That part cannot go into an ISO.')
+            for e in p.findall('folder'):
+                a = at(e.get('external') or ''); d = (e.get('disc') or '/').strip('/')
+                for k in [k for k in low if k.startswith(a + '/')]:
+                    r = k[len(a) + 1:]
+                    if e.get('recursive') == 'false' and '/' in r: continue
+                    put((d + '/' if d else '') + r, low[k])
+            for e in p.findall('file'):
+                k = low.get(at(e.get('external') or ''))
+                if k and e.get('disc'): put(e.get('disc'), k)
+    if not out:  # plain files: the longest end of each path that is a place in the game. Everything has to hang on the same folder
+        for k in sorted(L):
+            q = k.split('/')
+            for i in range(len(q)):
+                n = '/'.join(q[i:])
+                if n.lower() in base.low or i < len(q) - 1 and '/'.join(q[i:-1]).lower() in base.ldirs and q[i].lower() in {x.split('/')[0] for x in base.ldirs if x} and re.search(r'\.(lz|tpl|gma|bin|rel|adx|ahx|str|sfd|arc|dat|txt|gmo)$|/COLI_COURSE\d\d$', n, re.I): put(n, k); break
+    if not out: raise ValueError('No files of F-Zero GX were found in it.')
+    if len(out) > 300:  # a whole game with changes in it: only what differs counts
+        for k in [k for k in out if k in base.files and base.files[k][1] == out[k][0]]:
+            if out[k][1]() == (base.disc.read(*base.files[k]) if base.disc else open(os.path.join(base.path, *k.split('/')), 'rb').read()): del out[k]
+        if not out: raise ValueError('That is the unchanged game: nothing in it differs from yours.')
+    if any(re.search(r'(^|/)main\.dol$', k, re.I) for k in L): notes.append('Its main.dol (the game’s main program) is left out.')
+    return out, notes
+TRACKF = re.compile(r'(?:stage/(?:st|selst|coli_course)|bg/t)(\d\d)\b', re.I)
+def on_top(new, add):
+    """Puts one mod over what is there. A track comes whole from one mod: the shape of one with the pictures of another would be a mess."""
+    T = {m.group(1) for m in map(TRACKF.match, add) if m}
+    for k in [k for k in new if (m := TRACKF.match(k)) and m.group(1) in T]: del new[k]
+    new.update(add)
+def lay_out(base, new):
+    """Where every file goes. Files that did not change stay where they are; bigger ones move to free space."""
+    F = dict(base.files); order = sorted(F.items(), key=lambda x: x[1]); nxt = {}; at = {}; free = []
+    for (k, (o, s)), q in zip(order, order[1:] + [('', (base.size, 0))]): nxt[k] = q[1][0]
+    tree = {}
+    for k in [*F, *(k for k in new if k not in F)]:
+        d = tree; q = k.split('/')
+        for x in q[:-1]: d = d.setdefault(x, {})
+        d[q[-1]] = k
+    ent = []; names = bytearray(); first = order[0][1][0]
+    def walk(d, up):
+        for n, k in d.items():
+            i = len(ent) + 1; q = len(names); names.extend(n.encode('shift_jis') + b'\0')
+            if isinstance(k, dict): ent.append([1, q, up, 0]); walk(k, i); ent[i - 1][3] = len(ent) + 1
+            else: ent.append([0, q, k, 0])
+    walk(tree, 0); size = 12 * (len(ent) + 1) + len(names); start = base.fst + size + 0x7ff & ~0x7ff
+    if start > first: raise ValueError('The list of files has grown too long for this disc.')
+    free.append([start, first]); big = []
+    for k, (s, _) in new.items():
+        if k in F and s <= nxt[k] - F[k][0]: at[k] = (F[k][0], s)
+        else:
+            if k in F: free.append([F[k][0], nxt[k]])
+            big.append((s, k))
+    free.sort(); m = []
+    for a, b in free:
+        if m and a <= m[-1][1]: m[-1][1] = max(m[-1][1], b)
+        else: m.append([a, b])
+    end = base.size
+    for s, k in sorted(big, reverse=True):
+        fit = min((r for r in m if r[1] - (r[0] + 31 & ~31) >= s), key=lambda r: r[1] - r[0], default=None)
+        if fit: a = fit[0] + 31 & ~31; fit[0] = a + s
+        else: a = end + 0x7fff & ~0x7fff; end = a + s
+        at[k] = (a, s)
+    where = lambda k: at.get(k) or F[k]; t = bytearray(struct.pack('>III', 0x1000000, 0, len(ent) + 1))
+    for d, q, a, b in ent: t += struct.pack('>III', d << 24 | q, *((a, b) if d else where(a)))
+    return bytes(t + names), at, end + 0x7fff & ~0x7fff if end > base.size else base.size
+JOB = {'state': 'idle'}
+def iso_make(base_path, target, overlays, work):
+    """Runs in its own thread; JOB tells the page how far it is."""
+    part = target + '.part'
+    try:
+        JOB.update(state='run', step='Reading your game', done=0, target=target); B = Base(base_path); new = dict(B.more)
+        for p in overlays: on_top(new, mod_files(p, B)[0])
+        mine = {}
+        for r, _, fs in os.walk(work):  # the tracks made here go last: they hold the race program for all of them
+            for f in fs: q = os.path.join(r, f); k = os.path.relpath(q, work).replace(os.sep, '/'); mine[B.low.get(k.lower(), k)] = (os.path.getsize(q), lambda q=q: open(q, 'rb').read())
+        on_top(new, mine); fst, at, size = lay_out(B, new); need = shutil.disk_usage(os.path.dirname(target)).free
+        if need < size + 50000000: raise ValueError('There is not enough room on that drive: an ISO takes %.1f GB.' % (size / 1e9))
+        head = bytearray(B.head); struct.pack_into('>II', head, 0x428, len(fst), max(len(fst), B.fstmax)); JOB.update(step='Writing the ISO'); total = size + sum(s for s, _ in new.values()); done = 0
+        with open(part, 'xb') as o:
+            if B.disc:
+                for a in range(0, B.size, 1 << 22):
+                    if JOB.get('stop'): raise InterruptedError
+                    b = B.disc.read(a, min(1 << 22, B.size - a)); o.seek(a); o.write(b); done += 1 << 22; JOB['done'] = min(.93, done / total)
+            else:
+                o.write(B.head); o.seek(0x440); o.write(B.sys['bi2.bin']); o.seek(0x2440); o.write(B.sys['apploader.img']); o.seek(B.dol); o.write(B.sys['main.dol'])
+                for k, (a, s) in B.files.items():
+                    if JOB.get('stop'): raise InterruptedError
+                    if k in new: continue
+                    with open(os.path.join(base_path, *k.split('/')), 'rb') as g: b = g.read()
+                    o.seek(a); o.write(b); done += s; JOB['done'] = min(.93, done / total)
+            o.truncate(size); o.seek(0); o.write(head); o.seek(B.fst); o.write(fst)
+            for k, (s, rd) in new.items():
+                b = rd()
+                if len(b) != s: raise ValueError(k + ' changed while the ISO was being made. Try again.')
+                o.seek(at[k][0]); o.write(b); done += s
+            o.flush(); os.fsync(o.fileno())
+        JOB.update(step='Checking the ISO', done=.94); D = Disc(part); names = [k for k in B.files if k not in new]
+        if len(D.files) != len(names) + len(new): raise ValueError('The check of the finished ISO failed.')
+        try:
+            for i, k in enumerate([*new, *names[::9]]):
+                w = new[k][1]() if k in new else B.disc.read(*B.files[k]) if B.disc else open(os.path.join(base_path, *k.split('/')), 'rb').read()
+                if D.get(k) != w: raise ValueError('The check of the finished ISO failed at ' + k + '.')
+                JOB['done'] = .94 + .06 * i / (len(new) + len(names) / 9)
+        finally: D.f.close()
+        os.rename(part, target)  # never over a file that is there
+        JOB.update(state='done', done=1, bytes=size, changed=len(new), over=size > 1459978240, id=B.id)
+    except InterruptedError: JOB.update(state='idle', step='')
+    except Exception as e: JOB.update(state='error', error='There is already a file with that name. Choose another name.' if isinstance(e, FileExistsError) else str(e))
+    finally:
+        if JOB['state'] != 'done' and os.path.isfile(part):
+            try: os.remove(part)
+            except OSError: pass
+def iso_bases():
+    """Where an ISO can start from: the game in the settings and the disc images beside it."""
+    g = settings()['game']; out = []; up = g if os.path.isdir(g) else os.path.dirname(g)
+    for f in [*([g] if os.path.isfile(g) else []), *sorted(q for d in dict.fromkeys((up, os.path.dirname(os.path.normpath(up)))) for q in glob.glob(os.path.join(glob.escape(d), '*.*')) if re.search(r'\.(iso|gcm|ciso|gcz)$', q, re.I)), *([g] if os.path.isdir(g) else [])]:
+        try:
+            if os.path.isdir(f):
+                if os.path.isfile(os.path.join(os.path.dirname(os.path.normpath(f)), 'sys', 'fst.bin')): out.append({'path': f, 'id': region(f), 'folder': True})
+            elif not any(x['path'].lower() == f.lower() for x in out): out.append({'path': f, 'id': disc(f).id})
+        except (OSError, ValueError, zlib.error, struct.error): pass
+    return out
 def find_game(given):
     """What the user chose -> the disc image or 'files' folder to use. Raises ValueError with the reason when it is neither."""
     g = os.path.normpath(os.path.expandvars(given.strip().strip('"').strip())) if given.strip().strip('"').strip() else ''
@@ -409,7 +593,7 @@ def custom_info(old, j):
     r['name'] = r['name'][:80]; r['author'] = str(r.get('author') or '').strip()[:60]; return r
 TRACK = r'st\d{2,3}'; BG = r'bg_[a-z_]+'
 MENU = r'bmp_e/(?:stg/bmp_stg_[a-z]{3}\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|bmp_view\.tpl\.lz)'; MADE = r'bmp_e/(?:stg/gxs_stg_\d\d\.tpl|sstg/bmp_sstg_sto\d\d\.tpl|gxs_view_\d\d\.tpl\.lz)|fze\.sel\.rel'
-OUTS = r'stage/(?:st\d\d\.(?:tpl|gma)|COLI_COURSE\d\d)\.lz|bg/(?:t\d\d|bg_[a-z_]+)\.(?:tpl|gma)\.lz|enemy_line/line__\.bin|' + MADE
+OUTS = r'stage/(?:st\d\d\.(?:tpl|gma)|selst\d\d\.gma|COLI_COURSE\d\d)\.lz|bg/(?:t\d\d|bg_[a-z_]+)\.(?:tpl|gma)\.lz|enemy_line/line__\.bin|' + MADE
 def mod_info(z):
     j = json.loads(z.read('save.json')); T = j.get('tracks') or [{'track': j.get('track'), 'bg': j.get('background')}]
     T = [{'track': t['track'], 'bg': t['bg']} for t in T if re.fullmatch(TRACK, str(t.get('track'))) and re.fullmatch(BG, str(t.get('bg')))]
@@ -434,6 +618,82 @@ def entries(z, st, bg, src=None):
         q = re.fullmatch('models/(' + MODEL + ')/(?:' + MFILES + ')', n)
         if q and not os.path.isfile(P('models', q[1], 'info.json')): out[n] = z.read(n)
     return out
+def scratch(items):
+    """items: [{n: track, mod: file in mods/ or None for the user's own}]. Copies only; nothing of the user's is changed."""
+    root = os.path.join(HERE, 'iso', 'work'); shutil.rmtree(root, ignore_errors=True); os.makedirs(root, exist_ok=True); M = {m['file']: m for m in mods()}; WORK.on = False; put = {}
+    for i in items:
+        st = 'st' + i['n']; bg = own_bg(st)
+        if not re.fullmatch(r'st\d{2,3}', st): raise ValueError('bad track')
+        if i.get('mod'):
+            m = M.get(i['mod']); t = m and next((t for t in m['tracks'] if t['track'] == st), None)
+            if not t: raise ValueError('That mod no longer holds this track.')
+            with zipfile.ZipFile(P('mods', m['file'])) as z: put.update(entries(z, st, bg, t['bg']))
+        else:
+            for f in parts(st, bg):
+                with open(P(*f.split('/')), 'rb') as g: put[f] = g.read()
+    for n, b in put.items(): write(os.path.join(root, *n.split('/')), b)
+    write(os.path.join(root, 'slots.json'), json.dumps({i['n']: i['slot'] for i in items if i.get('slot') and i['slot'] != i['n'] and re.fullmatch(r'0[1-9]|[12]\d|3[0-6]', str(i['slot']))}).encode())
+    write(os.path.join(root, 'edits', 'each track has its own.txt'), b'copy')
+# ---------- newer versions of the Studio itself, from its own GitHub page. Without internet nothing happens and everything else works
+FEED = 'https://api.github.com/repos/vSamGX/gx-track-texture-studio/releases/latest'; UPD = {'at': 0, 'new': None, 'ok': None}; UPJ = {'state': 'idle'}; AGAIN = [False]
+SITES = re.compile(r'https://(github\.com/vSamGX/|(objects|release-assets)\.githubusercontent\.com/)')
+def version():
+    try: return re.search(r"VERSION='([\d.]+)'", open(os.path.join(HERE, 'app', 'version.js'), encoding='utf8').read()).group(1)
+    except (OSError, AttributeError): return '0'
+nums = lambda v: [int(x) for x in re.findall(r'\d+', v)][:4]
+def newer(force=False):
+    """Asks GitHub which version is the latest, at most every three hours. Sends nothing about the user or the PC."""
+    if force or time.time() - UPD['at'] > 10800:
+        UPD['at'] = time.time()
+        try:
+            with urllib.request.urlopen(urllib.request.Request(FEED, headers={'User-Agent': 'gx-track-texture-studio', 'Accept': 'application/vnd.github+json'}), timeout=6) as r: j = json.loads(r.read(2000000))
+            a = next(x for x in j['assets'] if x['name'].endswith('.zip')); UPD.update(ok=True, new={'v': j['tag_name'].lstrip('v'), 'notes': str(j.get('body') or '')[:20000], 'url': a['browser_download_url'], 'size': int(a['size']), 'sum': str(a.get('digest') or '')})
+        except Exception: UPD['ok'] = False
+    n = UPD['new']; return {'now': version(), 'ok': UPD['ok'], 'new': {k: n[k] for k in ('v', 'notes', 'size')} if n and nums(n['v']) > nums(version()) else None}
+def put_back():
+    old = os.path.join(HERE, 'update', 'old')
+    try:
+        with open(os.path.join(HERE, 'update', 'list.json'), encoding='utf8') as g: L = json.load(g)
+    except (OSError, ValueError): return
+    for n, had in L:
+        a = os.path.join(HERE, *n.split('/')); b = os.path.join(old, *n.split('/'))
+        try:
+            if had and os.path.exists(b): os.makedirs(os.path.dirname(a), exist_ok=True); os.replace(b, a)
+            elif not had and os.path.exists(a): os.remove(a)
+        except OSError: pass
+def update():
+    """Downloads the new version, checks it, and swaps the program's own files. Tracks, mods, settings and everything else in the folder are never touched."""
+    import hashlib
+    try:
+        n = UPD['new']; root = os.path.join(HERE, 'update'); shutil.rmtree(root, ignore_errors=True); os.makedirs(root, exist_ok=True); z = os.path.join(root, 'new.zip'); h = hashlib.sha256(); got = 0
+        if not SITES.match(n['url']): raise ValueError('The download is not where it should be.')
+        with urllib.request.urlopen(urllib.request.Request(n['url'], headers={'User-Agent': 'gx-track-texture-studio'}), timeout=20) as r, open(z, 'wb') as o:
+            if not SITES.match(r.geturl()): raise ValueError('The download is not where it should be.')
+            while b := r.read(1 << 18):
+                o.write(b); h.update(b); got += len(b); UPJ['done'] = .9 * min(1, got / n['size'])
+                if got > n['size']: break
+        if got != n['size'] or not n['sum'].startswith('sha256:') or h.hexdigest() != n['sum'][7:]: raise ValueError('The download did not arrive in one piece. Try again.')
+        UPJ.update(step='Putting it in place'); L = []; pre = 'GX Track Texture Studio/'; py = os.path.isdir(os.path.join(HERE, 'python')); ok = re.compile(r'(app/[\w.-]+|styles/bg_gxs_[\w.-]+|server\.py|Start Track Studio\.bat|READ ME\.txt|VERSION\.txt|python/[\w./ +-]+)')
+        with zipfile.ZipFile(z) as q:
+            names = [i for i in q.namelist() if not i.endswith('/')]; F = {i[len(pre):] for i in names if i.startswith(pre)}
+            if not {'server.py', 'app/index.html', 'app/version.js', 'app/app.js'} <= F or nums(re.search(rb"VERSION='([\d.]+)'", q.read(pre + 'app/version.js')).group(1).decode()) != nums(n['v']): raise ValueError('The download is not what it should be.')
+            todo = {}
+            for i in F:
+                if not ok.fullmatch(i) or '..' in i or i.startswith('python/') and not py: continue
+                b = q.read(pre + i); a = os.path.join(HERE, *i.split('/'))
+                if os.path.isfile(a) and os.path.getsize(a) == len(b) and open(a, 'rb').read() == b: continue
+                write(os.path.join(root, 'new', *i.split('/')), b); todo[i] = os.path.isfile(a)
+        gone = ['app/' + i for i in os.listdir(os.path.join(HERE, 'app')) if 'app/' + i not in F and os.path.isfile(os.path.join(HERE, 'app', i))]
+        L = [[i, had] for i, had in todo.items()] + [[i, True] for i in gone]; write(os.path.join(root, 'list.json'), json.dumps(L).encode())
+        try:
+            for i, had in L:
+                a = os.path.join(HERE, *i.split('/')); o = os.path.join(root, 'old', *i.split('/'))
+                if had: os.makedirs(os.path.dirname(o), exist_ok=True); os.replace(a, o)
+                if i in todo: os.makedirs(os.path.dirname(a), exist_ok=True); os.replace(os.path.join(root, 'new', *i.split('/')), a)
+        except OSError as e: put_back(); raise ValueError('A file of the Studio could not be replaced (' + str(e.strerror) + '), so nothing was changed.')
+        os.remove(z); UPJ.update(state='done', done=1, step='Starting again'); AGAIN[0] = True; time.sleep(1); SRV[0].shutdown()
+    except Exception as e: UPJ.update(state='error', error=str(e) if isinstance(e, ValueError) else 'The update could not be downloaded. Check your internet connection and try again.')
+SRV = [None]
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -447,9 +707,15 @@ class H(http.server.BaseHTTPRequestHandler):
     def handle_any(self, m):
         path = urllib.parse.unquote(urllib.parse.urlparse(self.path).path); data = self.body() if m != 'GET' else b''
         if not self.ok(m != 'GET'): return self.send(403, {'error': 'refused'})
+        WORK.on = path.startswith('/scratch/')
+        if WORK.on:
+            path = path[8:]
+            if m == 'GET' and path in ('/', '/index.html'): return self.send(200, open(P('app', 'index.html'), encoding='utf8').read().replace('<script src="icons.js">', '<script>{const s={...localStorage},k={getItem:n=>s[n]??null,setItem:(n,v)=>{s[n]=String(v)},removeItem:n=>{delete s[n]}};for(const n in k)Object.defineProperty(s,n,{value:k[n]});Object.defineProperty(window,"localStorage",{value:s})}window.SCRATCH=true</script><script src="icons.js">', 1).encode(), MIME['.html'])
+            if m == 'PUT' and path.startswith('/isofile/') and re.fullmatch(OUTS, path[9:]): write(os.path.join(HERE, 'iso', 'work', 'files', *path[9:].split('/')), data); return self.send(200, {})
+            if m != 'GET' and re.match(r'/api/(settings|favorites|custom|models|mods|piconet|dolphin|open|iso|pack|update)', path): return self.send(400, {'error': 'Not while an ISO is being made.'})
         if m == 'GET':
             if path == '/': path = '/index.html'
-            if path == '/api/hello': return self.send(200, {'app': 'gx-track-studio', 'at': HERE})
+            if path == '/api/hello': return self.send(200, {'app': 'gx-track-studio', 'at': HERE, 'v': version(), 'pid': os.getpid()})
             if path == '/api/settings': s = settings(); s['found'] = found(s['game']); s['region'] = region(s['game']); return self.send(200, s)
             if path == '/api/editors': return self.send(200, {'list': editors(), 'now': settings()['editor']})
             if path == '/api/edits': return self.send(200, edits())
@@ -459,15 +725,25 @@ class H(http.server.BaseHTTPRequestHandler):
             q = re.fullmatch(r'/api/saves/(st\d{2,3})', path)
             if q: return self.send(200, saves(q[1]))
             if path == '/api/projects': return self.send(200, projects())
+            if path == '/api/iso':
+                L = [{'path': q, 'name': os.path.basename(q)[:-4]} for q in sorted(glob.glob(P('packs', '*.zip')))]; return self.send(200, {'bases': iso_bases(), 'packs': L, 'to': settings().get('isoTo') or os.path.join(os.path.expanduser('~'), 'Documents')})
+            if path in ('/api/update', '/api/update/now'): return self.send(200, newer(path.endswith('now')) if path.endswith('now') or settings()['update'] != 'off' else {'now': version(), 'ok': None, 'new': None})
+            if path == '/api/update/status': return self.send(200, UPJ)
+            if path == '/api/iso/status': return self.send(200, JOB)
             if path == '/api/mods': return self.send(200, mods())
             if path == '/api/models': return self.send(200, models())
             if path == '/api/blender': return self.send(200, {'found': bool(blender())})
-            if path == '/api/custom': return self.send(200, customs())
+            if path == '/api/custom':
+                L = customs()
+                if WORK.on:  # each stands where the ISO wants it
+                    with open(os.path.join(HERE, 'iso', 'work', 'slots.json')) as f: S = json.load(f)
+                    L = [{**c, 'slot': S.get(c['n'], c['slot']), 'on': c['n'] in S} for c in L]
+                return self.send(200, L)
             if path == '/api/dolphin':
                 g = settings()['game']; f = dolphin(); return self.send(200, {'path': f, 'all': [x for x in dict.fromkeys([*DOLPHINS, f]) if x], 'boot': bool(found(g) and bootable(g))})
             if path == '/api/piconet':
                 f = piconet(); return self.send(200, {'path': f, 'open': bool(f) and running(f)})
-            q = re.fullmatch(r'/game/(stage|bg)/(' + BASE + r'\.(?:gma|tpl)\.lz|COLI_COURSE\d{2,3}\.lz)', path)
+            q = re.fullmatch(r'/game/(stage|bg)/(' + BASE + r'\.(?:gma|tpl)\.lz|selst\d\d\.gma\.lz|COLI_COURSE\d{2,3}\.lz)', path)
             if q:
                 m_ = re.fullmatch('(' + MODEL + r')\.((?:gma|tpl)\.lz)', q[2])
                 if m_:
@@ -549,6 +825,37 @@ class H(http.server.BaseHTTPRequestHandler):
                     if old is not None: aside(f, 'mod_%d.zip' % (time.time_ns() // 1000000))
                     write(f, data)
             return self.send(200, i)
+        if m == 'POST' and path == '/api/update':
+            if JOB['state'] == 'run': return self.send(400, {'error': 'An ISO is being made. Update when it is ready.'})
+            if UPJ['state'] in ('run', 'done'): return self.send(200, {})
+            if not newer()['new']: return self.send(400, {'error': 'There is no newer version.'})
+            UPJ.clear(); UPJ.update(state='run', step='Downloading', done=0); threading.Thread(target=update, daemon=True).start(); return self.send(200, {})
+        if m == 'POST' and path == '/api/iso/pick':
+            k = json.loads(data).get('kind'); f = pick({'base': 'Choose the F-Zero GX disc image to start from', 'zip': 'Choose a mod (zip)', 'folder': 'Choose the folder of a mod', 'to': 'Choose where the ISO is saved'}[k], 'zip' if k == 'zip' else 'iso' if k == 'base' else 'folder'); return self.send(200, {'path': f})
+        if m == 'POST' and path == '/api/iso/look':  # what is inside a mod, before it is used
+            j = json.loads(data)
+            try:
+                if j.get('kind') == 'base': return self.send(200, {'id': Base(find_game(j['path'])).id, 'path': find_game(j['path'])})
+                F, notes = mod_files(j['path'], Base(j['base'])); nn = sorted({x[1] for x in (re.search(r'(?:COLI_COURSE|stage/st)(\d\d)', k) for k in F) if x}); return self.send(200, {'files': len(F), 'bytes': sum(s for s, _ in F.values()), 'tracks': nn, 'program': 'enemy_line/line__.bin' in F, 'names': sorted(F), 'notes': notes, 'name': re.sub(r'\.zip$', '', os.path.basename(os.path.normpath(j['path'])), flags=re.I)})
+            except (ValueError, OSError, KeyError, zipfile.BadZipFile, zlib.error, struct.error) as e: return self.send(400, {'error': str(e)})
+        if m == 'POST' and path == '/api/iso/prepare':
+            if JOB['state'] == 'run': return self.send(400, {'error': 'An ISO is being made already.'})
+            with LOCK: scratch(json.loads(data)['items'])
+            return self.send(200, {})
+        if m == 'POST' and path == '/api/iso/stop': JOB['stop'] = True; return self.send(200, {})
+        if m == 'POST' and path == '/api/iso/make':
+            j = json.loads(data); d = os.path.normpath(str(j.get('folder') or '')); name = ' '.join(re.sub(r'[^\w ()+.&-]', ' ', str(j.get('name') or '')).split()).strip('. ')[:80] or 'F-Zero GX modded'
+            if not os.path.isdir(d): return self.send(400, {'error': 'That folder does not exist: ' + d})
+            t = os.path.join(d, name + '.iso'); n = 2
+            while os.path.exists(t) or os.path.exists(t + '.part'): t = os.path.join(d, '%s (%d).iso' % (name, n)); n += 1
+            with LOCK:
+                if JOB['state'] == 'run': return self.send(400, {'error': 'An ISO is being made already.'})
+                JOB.clear(); JOB.update(state='run', step='Starting', done=0); s = settings(); s['isoTo'] = d; write(SET, json.dumps(s, indent=1).encode())
+            threading.Thread(target=iso_make, args=(j['base'], t, [str(x) for x in j.get('mods') or []], os.path.join(HERE, 'iso', 'work', 'files')), daemon=True).start(); return self.send(200, {'target': t})
+        if m == 'POST' and path == '/api/iso/show':
+            f = JOB.get('target')
+            if JOB['state'] == 'done' and f and os.path.isfile(f): subprocess.Popen(['explorer', '/select,', os.path.normpath(f)])
+            return self.send(200, {})
         if m == 'POST' and path == '/api/mods/open':
             i = next((x for x in mods() if x['file'] == json.loads(data).get('file')), None)
             if not i: return self.send(404, {'error': 'That mod file no longer exists.'})
@@ -568,7 +875,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if m == 'DELETE' and q:  # a track that no longer needs its own background file
             if os.path.isfile(P('export', 'bg', q[1])): os.remove(P('export', 'bg', q[1]))
             return self.send(200, {})
-        q = re.fullmatch(r'/export/(stage|bg)/(' + BASE + r'\.(?:tpl|gma)\.lz|COLI_COURSE\d{2,3}\.lz)', path)
+        q = re.fullmatch(r'/export/(stage|bg)/(' + BASE + r'\.(?:tpl|gma)\.lz|selst\d\d\.gma\.lz|COLI_COURSE\d{2,3}\.lz)', path)
         if m == 'PUT' and q: write(P('export', *q.groups()), data); return self.send(200, {'bytes': len(data)})
         if m == 'PUT' and path == '/export/enemy_line/line__.bin': write(P('export', 'enemy_line', 'line__.bin'), data); return self.send(200, {'bytes': len(data)})
         if m == 'PUT' and re.fullmatch('/export/(?:' + MADE + ')', path): write(P('export', *path[8:].split('/')), data); return self.send(200, {'bytes': len(data)})
@@ -766,5 +1073,13 @@ if __name__ == '__main__':
     else: sys.exit('Ports %d to %d are used by other programs. Set the PORT environment variable to another number and start again.' % (PORT, PORT + 9))
     print('GX Track Texture Studio is running at', url, '\nKeep this window open while you use it. Close it to stop.')
     show and webbrowser.open(url)
+    SRV[0] = srv
     try: srv.serve_forever()
     except KeyboardInterrupt: pass
+    if AGAIN[0]:  # a new version is in place: this window goes on with it. If it cannot start, the old one comes back
+        srv.server_close(); print('\nUpdated. Starting the new version...'); env = {**os.environ, 'PORT': str(port)}; go = [sys.executable, os.path.join(HERE, 'server.py'), '--no-browser']; t = time.time()
+        try:
+            rc = subprocess.call(go, env=env)
+            if rc and time.time() - t < 20: print('The new version could not start, so the old one is back.'); put_back(); rc = subprocess.call(go, env=env)
+            sys.exit(rc)
+        except KeyboardInterrupt: pass

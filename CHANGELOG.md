@@ -1,5 +1,32 @@
 # What's new
 
+## 0.6.0
+
+The biggest update so far: moving objects, rain shelters, your tracks as a ready-to-play ISO, 3D track previews, updates that install themselves, and a full clean-up of the theme swaps.
+
+**New**
+
+- **Make objects move.** Select any object and give it a movement: spin, swing, float to and fro, grow and shrink, blink, or follow a path you draw in the 3D view. Set direction, speed, pauses and starting point, combine several, copy a movement to other objects, or let a row of objects follow each other. Objects that already move in the game can go faster, slower, backwards, or stand still.
+- **Rain shelters.** Mark a roof, bridge or tunnel as a shelter, and rain, sand and sparks stop while you drive under or through it. This is the game's own method from the tunnels of Loop Cross.
+- **Make a game ISO.** Under "Export for game": tick your tracks, custom tracks and mods, choose which of the game's tracks each custom track replaces, and get a complete ISO that plays as it is. Mod zips and folders from other people can go in too. Your own game is only read, and the ISO is always a new file.
+- **3D track preview.** An exported custom track now turns as a 3D model on the course screen, instead of the track it replaces.
+- **Updates.** The Studio tells you when a new version is out and installs it with one click, or by itself if you choose that under Settings. Your tracks, mods and settings stay. Without internet it simply skips the check.
+- **Fly speed.** Buttons and hotkeys ([ and ]) for the free camera, up to 60 times as fast.
+
+**Better theme swaps between the original tracks**
+
+- **Rails follow the road.** They sit on the edge of every track, without waves, kinks or gaps.
+- **Scenery stands where it makes sense.** Objects are placed the way the game does it, lined up along the road where racers see them, and nothing stands in the road any more.
+- **No more see-through holes** in swapped roads, as in Twist Road's theme on Screw Drive.
+- **Old shadows go.** Dark patches that belong to the original venue no longer stay behind after a swap.
+- **Slim-line Slits' blocks stay under the road.** On Mobius Ring, Loop Cross, Intersection and Trident they no longer stick up through the road or hang into another stretch, and Thunder Road's tunnels keep their road surface.
+- Fixed: Double Branches and Split Oval on Multiplex.
+
+**Also**
+
+- Fixed: objects you moved far away or copied could be invisible on parts of the lap in the game.
+- Tracks with many edited textures open several times faster.
+
 ## 0.5.4
 
 Four fixes from a second check of all swaps between the original tracks.

@@ -69,6 +69,17 @@ All tracks share one program file, so always tick every changed track you want
 in your game, and copy all the files together.
 
 
+Or press "Export for game..." and "A whole game ISO...": the Studio builds a new,
+complete ISO from yours, with the tracks and mods you tick. That needs no
+extracting and no copying. Keep that ISO for yourself, it holds the whole game.
+
+
+UPDATES
+The Studio tells you when a new version is out and can install it for you. Your
+tracks, mods and settings stay. Settings has the choices: tell me, install it by
+itself, or do not check. The Studio works without internet.
+
+
 PLEASE NOTE
 As you work, the Studio makes folders beside this file (originals, export,
 piconet, edits and others). They can hold data from the game, so do not pass

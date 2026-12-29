@@ -18,7 +18,8 @@ This is an early version and it changes often. It is a fan project, not made or 
 - **Light and effects.** Colour mood, brightness, road glow, rain, lightning, fog, meteors.
 - **Custom tracks.** Import tracks made with [Manifold](https://github.com/RaphaelTetreault/ManifoldProject) and restyle them too.
 - **Memory meter.** Shows whether a track still fits in a GameCube's memory.
-- **Test and export.** Start the track in Dolphin with one button, export the files for your own copy of the game, or make a mod pack that Dolphin plays as it is.
+- **Moving objects.** Spin, swing, float, blink, or follow a path you draw. Roofs and tunnels can keep the rain out.
+- **Test and export.** Start the track in Dolphin with one button, export the files for your own copy of the game, make a mod pack that Dolphin plays as it is, or build a complete ISO from your own disc with the tracks and mods you tick.
 - **Undo and automatic saves.** Every step can be taken back.
 
 | | |
