@@ -1,7 +1,7 @@
 // Heavy work off the page: planning swaps and building game files.
 importScripts('gx.js','move.js','swap.js','fx.js','skyfx.js','title.js','custom.js','mapmodel.js','model.js','modelfit.js');const raw={},cs={},tpls={};let CAT;const bin=async u=>{const r=await fetch(u);if(!r.ok)throw Error('Could not read '+u);return GX.unlz(new Uint8Array(await r.arrayBuffer()))};
 const file=f=>raw[f]??=(async()=>{const k=f.startsWith('st')?'stage':'bg',[gma,tpl]=await Promise.all([bin(`game/${k}/${f}.gma.lz`),bin(`game/${k}/${f}.tpl.lz`)]);return{gma,tpl}})(),coli=n=>raw['c'+n]??=bin(`game/stage/COLI_COURSE${n}.lz`);
-const course=n=>cs[n]??=(async()=>{const k=CAT.styles?.find(s=>s.n===n);if(k)return SWAP.theme(k,await file(k.bg));const c=CAT.courses.find(c=>c.n===n),[a,b,d]=await Promise.all([file('st'+n),file(c.bg),coli(n)]);return SWAP.course(n,'st'+n,c.bg,a,b,d)})();
+const course=n=>cs[n]??=(async()=>{const k=CAT.styles?.find(s=>s.n===n);if(k)return SWAP.theme(k,await file(k.bg));const w=CAT.builds?.find(s=>s.n===n);if(w)return SWAP.theme(SWAP.BUILDKIT(w),await file(w.bg));const c=CAT.courses.find(c=>c.n===n),[a,b,d]=await Promise.all([file('st'+n),file(c.bg),coli(n)]);return SWAP.course(n,'st'+n,c.bg,a,b,d)})();
 // ---- imported 3D models: the files stay here between questions, so changing the detail does not read them again
 let shape=null,given=[];
 const openPic=async b=>{const i=await createImageBitmap(new Blob([b]));const k=Math.min(1,2048/Math.max(i.width,i.height)),w=Math.max(1,Math.round(i.width*k)),h=Math.max(1,Math.round(i.height*k)),c=new OffscreenCanvas(w,h),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,0,0,w,h);return{px:g.getImageData(0,0,w,h).data,w,h,w0:i.width,h0:i.height}};

@@ -1,5 +1,30 @@
 # What's new
 
+## 0.6.2
+
+A clean-up of theme swaps between the original tracks, with most of the work on pipes, forks and Casino Palace.
+
+**Roads and rails**
+
+- **Spiral** wears every theme cleanly. Its pipe and the cylinder road inside it no longer get each other's pictures, and the twists, tears and see-through patches are gone.
+- **Pipes and cylinders** (Cylinder Knot, Cylinder Wave and others): road pictures run straight along the tube instead of twisting around it.
+- **Turning blocks.** The blocks of Slim-line Slits and similar roads now turn wherever memory allows, also under the flowing surface. A line of light through the blocks is a new choice.
+- **Rails stay off the road.** They no longer cross the other branch where a track splits, as on Double Branches, or hang across a jump, as on Twist Road.
+- **Dirt, ice and recharge strips** are never painted over.
+
+**Scenery**
+
+- **Casino Palace:** lights, signs and glows stay on the jukebox hotels and the roulette wheel they belong to.
+- **Aeropolis:** passages connect two buildings, from wall to wall.
+- **Story chapter 8** as a theme now has its rock cavern, lava and rows of bone arches.
+- **Cosmo Terminal** as a theme brings all its kinds of objects.
+- Gates, arches and signs over the road stand upright and square to it.
+
+**Also**
+
+- Three road builds of our own: Neon Girders, Floating Hexagons and Turbine Deck. They were made with AI, so they only show with "Include Claude Themes" on.
+- Objects you already moved by hand stay where you put them.
+
 ## 0.6.1
 
 The Studio now also runs on Linux and Mac, swaps are much faster, and theme swaps between the original tracks stay closer to the game.
