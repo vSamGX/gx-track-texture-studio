@@ -5,7 +5,7 @@ reverted/ (edits you reverted), thumbs/ (small pictures of the tracks), packs/ (
 import glob, http.server, io, json, os, re, shutil, signal, struct, subprocess, sys, tarfile, tempfile, threading, time, urllib.parse, urllib.request, webbrowser, zipfile, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = int(os.environ.get('PORT') or 8377)
 SET = os.path.join(HERE, 'settings.json'); DEF = {'game': '', 'editor': '', 'piconet': '', 'dolphin': '', 'update': 'tell'}
-BASE = r'(?:st\d{2,3}|bg_[a-z_]+)'; STEM = r'(?:st\d{2,3}@' + BASE + r'|st\d{2,3}|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon'}
+BASE = r'(?:st\d{2,3}|bg_[a-z_]+)'; STEM = r'(?:st\d{2,3}@' + BASE + r'|st\d{2,3}|bg_[a-z_]+)'; LOCK = threading.RLock(); MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8'}
 # Windows, Mac, or Linux and everything like it
 WIN = os.name == 'nt'; MAC = sys.platform == 'darwin'; OS = 'win' if WIN else 'mac' if MAC else 'linux'
 if MAC and os.path.isfile('/etc/ssl/cert.pem'): os.environ.setdefault('SSL_CERT_FILE', '/etc/ssl/cert.pem')  # Python from python.org has no certificates of its own there
@@ -839,13 +839,13 @@ class H(http.server.BaseHTTPRequestHandler):
             q = re.fullmatch('/game/(?:(' + MENU + ')|(fze\\.sel\\.rel))', path)
             if q:
                 k = path[6:]; f = original(*(k.rsplit('/', 1) if '/' in k else ('', k))); return self.send(200, open(f, 'rb').read(), 'application/octet-stream') if f else self.send(404, {'error': 'File not found in the game: ' + k})
-            if path == '/api/thumbs': return self.send(200, {f[:-4]: int(os.stat(P('thumbs', f)).st_mtime) for f in (os.listdir(P('thumbs')) if os.path.isdir(P('thumbs')) else []) if re.fullmatch(r'[tm]\d{2,3}\.jpg', f)})
-            q = re.fullmatch(r'/thumbs/([tm]\d{2,3})\.jpg', path)
+            if path == '/api/thumbs': return self.send(200, {f[:-4]: int(os.stat(P('thumbs', f)).st_mtime) for f in (os.listdir(P('thumbs')) if os.path.isdir(P('thumbs')) else []) if re.fullmatch(r'(?:[tm]\d{2,3}|x\d+_[A-Za-z0-9_]{1,40})\.jpg', f)})
+            q = re.fullmatch(r'/thumbs/((?:[tm]\d{2,3}|x\d+_[A-Za-z0-9_]{1,40}))\.jpg', path)
             if q: f = P('thumbs', q[1] + '.jpg'); return self.send(200, open(f, 'rb').read(), 'image/jpeg') if os.path.isfile(f) else self.send(404, {'error': 'no picture yet'})
             if path == '/api/exported': return self.send(200, sorted(os.path.relpath(os.path.join(r, f), P('export')).replace(os.sep, '/') for r, _, fs in os.walk(P('export')) for f in fs))
             q = re.fullmatch('/edits/(' + STEM + r')/(\d{3})\.png', path)
             if q and os.path.isfile(P('edits', q[1], q[2] + '.png')): return self.send(200, open(P('edits', q[1], q[2] + '.png'), 'rb').read(), 'image/png')
-            if re.fullmatch(r'/[\w-]+\.(html|js|json|css|png|jpg|ico)', path) and os.path.isfile(P('app', path[1:])): return self.send(200, open(P('app', path[1:]), 'rb').read(), MIME[os.path.splitext(path)[1]])
+            if re.fullmatch(r'/[\w-]+\.(html|js|json|css|png|jpg|ico|woff2|txt)', path) and os.path.isfile(P('app', path[1:])): return self.send(200, open(P('app', path[1:]), 'rb').read(), MIME[os.path.splitext(path)[1]])
             return self.send(404, {'error': 'not found'})
         q = re.fullmatch('/edits/(' + STEM + r')/(\d{3})\.png', path)
         if q:
@@ -864,9 +864,9 @@ class H(http.server.BaseHTTPRequestHandler):
         if m == 'PUT' and q:
             if not isinstance(json.loads(data), dict): return self.send(400, {'error': 'bad settings'})
             write(P('projects', q[1] + '.json'), data); return self.send(200, {})
-        q = re.fullmatch(r'/thumbs/([tm]\d{2,3})\.jpg', path)
+        q = re.fullmatch(r'/thumbs/((?:[tm]\d{2,3}|x\d+_[A-Za-z0-9_]{1,40}))\.jpg', path)
         if m == 'PUT' and q:
-            if data[:2] != b'\xff\xd8' or len(data) > 400000: return self.send(400, {'error': 'not a picture'})
+            if data[:2] != b'\xff\xd8' or len(data) > 700000: return self.send(400, {'error': 'not a picture'})
             write(P('thumbs', q[1] + '.jpg'), data); return self.send(200, {})
         q = re.fullmatch(r'/api/saves/(save|open|clear|delete|history)', path)
         if m == 'POST' and q:

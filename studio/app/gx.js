@@ -129,9 +129,10 @@ function coli(d){const v=new DataView(d.buffer,d.byteOffset,d.byteLength),I=o=>v
   // fog: distance curves and colour; every shipped course holds one constant value per curve
   let fog=null;const fa=I(0x80),fb=I(0x84);if(fa){const c=[0,1,2,3,4].map(k=>I(fa+8*k)?v.getFloat32(I(fa+8*k+4)+8):0);fog={type:fb?d[fb]:4,start:c[0],end:c[1],col:c.slice(2)}}
   const roof=[];for(let i=0,n=I(0x9c),z=I(0xa0);i<n;i++){const q=z+i*36;if(I(q+32)&1)roof.push({c:F(q,3),h:F(q+0x14,3).map(x=>x*5),yaw:v.getInt16(q+14)*360/65536})}return{objs,path,fog,edge,roof}}
+const when=(o,frame)=>{const{start,end}=o.anim,len=end-start||1;return(start+((frame%len)+len)%len)/60};
 function pose(o,frame){ // null = hidden at this moment
   if(!o.anim)return o.m;const{start,end,K}=o.anim,len=end-start||1,t=(start+((frame%len)+len)%len)/60,c=(k,d)=>{const x=curve(K[k],t);return x===null?d:x};
   if(c(9,1)<.5||c(10,0)>=1)return null;if(!K.slice(0,9).some(k=>k.length))return o.m;
   return trs([0,1,2].map(k=>c(6+k,o.pos[k])),[0,1,2].map(k=>c(3+k,o.rot[k])),[0,1,2].map(k=>c(k,o.scale[k])))}
-const api={half,FMT,levelSize,unlz,lz,tpl,decode,encode,encodeLevel,gma,meshes,coli,pose,trs,curve};
+const api={half,FMT,levelSize,unlz,lz,tpl,decode,encode,encodeLevel,gma,meshes,coli,pose,when,trs,curve};
 if(typeof module!=='undefined')module.exports=api;else root.GX=api})(this);

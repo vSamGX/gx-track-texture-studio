@@ -20,7 +20,11 @@ const home=b=>(b||'').replace(/_mod_[a-z]{1,2}$/,''),list=q=>(c=>Object.keys(FX)
 // the weather belongs to the environment: a track in another venue's surroundings has that venue's, unless someone chose otherwise.
 // q = the track, p = its project, e = {n,bg} of the environment (nothing for a style of the Studio's own). Gives p.fx with those answers filled in
 const WEATHER=['rain','flash','zap','spark','dust','comet','mote','glow','lamp','glare','green'];
-const eff=(q,p,e)=>{const o={...(p?.fx||{})};if(!p?.env||p.kept)return o;const own=list(q),th=e?list({light:{amb:[0],col:[0]},...e}):[];for(const k of WEATHER){if(k in o)continue;if(own.includes(k)&&!th.includes(k))o[k]=false;else if(!own.includes(k)&&th.includes(k)&&CAN.includes(k))o[k]=true}return o};
+const SKYW={shower:['comet'],storm:['rain','flash'],wind:['dust'],snow:['dust']};
+// the game's blowing sand becomes driving snow, unless someone chose a colour for it
+const SNOWY={dust:{c:'#e6eefa',i:.4}},WINDY={dust:{i:.5}},tuned=(p,t)=>t?.dust?t:p?.skyfx?.includes('snow')?{...t,...SNOWY}:p?.skyfx?.includes('wind')?{...t,...WINDY}:t||{};
+const eff=(q,p,e)=>{const o=eff0(q,p,e);for(const s of p?.skyfx||[])for(const k of SKYW[s]||[])if(!(k in(p.fx||{})))o[k]=true;return o};
+const eff0=(q,p,e)=>{const o={...(p?.fx||{})};if(!p?.env||p.kept)return o;const own=list(q),th=e?list({light:{amb:[0],col:[0]},...e}):[];for(const k of WEATHER){if(k in o)continue;if(own.includes(k)&&!th.includes(k))o[k]=false;else if(!own.includes(k)&&th.includes(k)&&CAN.includes(k))o[k]=true}return o};
 // ---- switching an effect ON for a track whose background never had it. These need nothing from their own track: the
 // game's routines get a private block of memory (added to the background's own) and the textures every track shares.
 const CAN=['rain','flash','spark','mote','comet','dust','glow','tint'],ONTINT={amb:[180,105,80],col:[85,70,64]};
@@ -92,8 +96,8 @@ function addOn(v,T,on,buf,tuned){ // on=[{n,bg,mask}]; v,T = the program being p
   part('rains',50,()=>{views(()=>{lea(3,RAIN);mr(4,28);bl(0xd42a8);bl(0xd3e90);cmpi(3,0);bne('q1');lea(3,RAIN);e(0x5780103a);/*slwi r0,r28,2*/e(0x7c43042e);/*lfsx f2,r3,r0*/addi(3,3,0x20);mr(4,28);bl('nums');bl(0x106084);lab('q1')},'q');j('out')});
   part('nums',10,()=>{e(0x7ca802a6);e(0x429f0005);const h=pc;e(0x7cc802a6);e(0x7ca803a6);lfs(1,L.T+F0-h,6);lfs(3,L.T+F30-h,6);e(0x4e800020)});
   part('draw',70,()=>{enter();bl('ctx');e(0x4e800421);has(['rain'],'d1');bl(0x5910);mr(28,3);bl(0xd3e90);cmpi(3,0);bne('d1');lea(3,RAIN);e(0x5780103a);e(0x7c23042e);/*lfsx f1*/addi(3,3,0x20);lfs(2,F30,27);bl(0x1067a8);lab('d1');
-    has(['spark'],'d2');lwz(0,SPK+0x10,29);cmpi(0,0);beq('d2');lea(3,SPK);bl(0xf65a0);lab('d2');
-    lwz(0,CAS+0x10,29);cmpi(0,0);beq('d4');has(['mote'],'d3');lea(3,CAS);bl(0x10069c);lab('d3');has(['comet'],'d4');lea(3,CAS);bl(0xff038);lab('d4');
+    has(['spark'],'d2');lwz(0,SPK+0x10,29);cmpi(0,0);beq('d2');bl(0xd3e90);cmpi(3,0);bne('d2');/* no sparks under a roof */lea(3,SPK);bl(0xf65a0);lab('d2');
+    lwz(0,CAS+0x10,29);cmpi(0,0);beq('d4');has(['mote'],'d3');bl(0xd3e90);cmpi(3,0);bne('d3');lea(3,CAS);bl(0x10069c);lab('d3');has(['comet'],'d4');lea(3,CAS);bl(0xff038);lab('d4');
     has(['dust'],'d5');lea(3,DUST);bl(0xd8784);lab('d5');j('out')});
   const keep=()=>{for(let r=3;r<7;r++)stw(r,8+(r-3)*4,1)},back=()=>{for(let r=3;r<7;r++)lwz(r,8+(r-3)*4,1);D(46,27,1,0x20);lwz(0,0x44,1);e(0x7c0803a6);addi(1,1,0x40)};
   // the sand's draw routine looks its strength up in the background's memory: give it ours
@@ -145,6 +149,7 @@ const CAVE=0x904f0,ROOM=2256,COURSE=0x7b054,CALC=0xf75d8; // a routine nothing i
 function patch(rel,table,on,tunes){const d=rel.slice(),v=new DataView(d.buffer),so=v.getUint32(16),T=v.getUint32(so+8)&~1;
   const rd=a=>v.getUint32(T+a),wr=(a,x)=>v.setUint32(T+a,x>>>0),dest=(a,w)=>{let x=w&0x3fffffc;if(x&0x2000000)x-=0x4000000;return a+x};
   for(const k in FX)for(const[a,w]of FX[k].at||[])if(rd(a)!==w)throw Error('The effect switches only fit the USA version of the game, and this copy’s race program is different.');
+  /* the weather also looks for shelter mark 0x400. Nothing else in the game does, so Green Plant can have shelters without its tunnel light (mark 1) */for(const[a,w,x]of[[0xd3f08,0x38800001,0x38800401],[0xd4844,0x38800001,0x38800401],[0xd4860,0x546007ff,0x70600401],[0xd8468,0x38800003,0x38800403],[0xd8470,0x546007ff,0x70600401],[0xfedb0,0x38800001,0x38800401]]){if(rd(a)!==w)throw Error('This copy’s race program is different.');wr(a,x)}
   const C=[],here=()=>CAVE+C.length*4,e=x=>C.push(x>>>0),br=(to,lk)=>e(0x48000000|(to-here())&0x3fffffc|(lk?1:0));
   const D=(op,r,a,i)=>e(op<<26|r<<21|a<<16|i&0xffff),addi=(r,a,i)=>D(14,r,a,i),lwz=(r,i,a)=>D(32,r,a,i),stw=(r,i,a)=>D(36,r,a,i),mflr=r=>e(0x7c0802a6|r<<21),mtlr=r=>e(0x7c0803a6|r<<21),cond=(bo,bi,to)=>e(16<<26|bo<<21|bi<<16|(to-here())&0xfffc);
   const rlw=(s,a,sh,mb,me)=>e(21<<26|s<<21|a<<16|sh<<11|mb<<6|me<<1),self=r=>{e(0x429f0005);const h=here();mflr(r);return h}; // bcl 20,31: own address
@@ -187,4 +192,4 @@ class Fx{constructor(gl){this.gl=gl;const sh=(t,s)=>{const x=gl.createShader(t);
    if(on.rain)for(const e of this.S.rain.slice(0,Math.round(512*(tu.rain?.i??1)))){const m=add(c,f,13),p=e.p.map((x,k)=>wrap(x,m[k]-13,26)),d=dist(p);if(d<1.5)continue;const g=e.s,q=C.rain.map(x=>x*g);streak(p,[p[0],p[1]+.6,p[2]],.0016*d,[...q,.75],[...q.map(x=>x*.75),.6])}
    for(const n of['spark','mote'])if(on[n])for(const e of this.S[n])for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){const b=box(e.p,6),p=[b[0]+x*6,b[1]+y*6,b[2]+z*6],d=dist(p);if(d>10||d<.3)continue;const a=e.a*Math.min(1,d,10-d)*(.7+.3*Math.sin(e.t*.3+x));quad(p,2.6*e.z,[...C[n],a])}
    if(!A.length)return;gl.useProgram(this.P);gl.uniformMatrix4fv(this.vp,false,VP);gl.bindVertexArray(this.vao);gl.bindBuffer(gl.ARRAY_BUFFER,this.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.STREAM_DRAW);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,A.length/9);gl.depthMask(true);gl.bindVertexArray(null)}}
-const api={BASE,flat,cleanTune,hexOf,toHex,shade,shadeLight,shadeFog,FX,CAN,ONTINT,ADDNAME,ADDFOG,bitsOn,eff,WEATHER,memory,extra,list,mask,grey,crypt,patch,line,ownBg,canOwn,lights,lend,lit,View:Fx};if(typeof module!=='undefined')module.exports=api;else root.FXS=api})(this);
+const api={BASE,flat,cleanTune,hexOf,toHex,shade,shadeLight,shadeFog,FX,CAN,ONTINT,ADDNAME,ADDFOG,bitsOn,eff,tuned,SKYW,WEATHER,memory,extra,list,mask,grey,crypt,patch,line,ownBg,canOwn,lights,lend,lit,View:Fx};if(typeof module!=='undefined')module.exports=api;else root.FXS=api})(this);

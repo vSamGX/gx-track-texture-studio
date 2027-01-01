@@ -1,5 +1,42 @@
 # What's new
 
+## 0.6.9
+
+A new look, new sky effects, adjustable water, and many repairs. It holds everything made since 0.6.2.
+
+**The Studio itself**
+
+- **Three colour themes**, plus your own: colours you set before are kept as Custom.
+- **Status bar.** It names the object and texture under the pointer and shows what changed since your last export. Hold O to see the original.
+- **Right-click menus** for pictures, objects and the track, and a size setting for the small pictures.
+- **Textures at this spot** lists everything that lies on top of each other where you click, so you can pick the layer you want.
+- **Effects, road styles and guard rails have pictures.** They are drawn on your PC from your own game. Point at a moving one to see it move.
+- **P marks** show what Piconet can't display. If a track is too big for Piconet, the Studio says so before it starts.
+
+**Sky and weather**
+
+- New effects: **shooting stars, meteor shower, storm clouds, fireworks, mid-air explosions, a windstorm with tornadoes, and a snowstorm.** They stay clear of the road. They were made with AI, like the extra themes.
+- **Tunnels and roofs keep the weather out by themselves**, also on Green Plant.
+- Not every mix fits every track. The memory meter tells you.
+
+**Water**
+
+- **Water height** can be changed on Drift Highway and Ordeal. Tunnels under the surface stay dry.
+- With "Include Claude Themes" on, the sea can also be lava, snow, ice, sand, slime, clouds or liquid metal.
+
+**Objects**
+
+- With "Include Claude Themes" on: a planet, mountains, a factory and an overhead tunnel that follows the road.
+- **Lightning's towers over the road** come as complete gates, with moving lights and cars crossing through. A few very twisty tracks have no room for one.
+- **The big ball with green lasers** is placed whole, with its screens, on more tracks.
+- Objects you already moved by hand keep their place.
+
+**Repairs in theme swaps**
+
+- Long Pipe's wide tubes, missing rails on Sonic Oval, tears in the road, wrong pictures where roads cross, and the blocky underside of Phantom Road. Its road over the blocks is still a choice.
+- Buildings on Multiplex no longer shimmer in the 3D view.
+- Models a track carries but never shows are left out of swaps. That makes room for more scenery, up to about 0.8 MB on some tracks.
+
 ## 0.6.2
 
 A clean-up of theme swaps between the original tracks, with most of the work on pipes, forks and Casino Palace.

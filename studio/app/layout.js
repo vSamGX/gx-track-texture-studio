@@ -2,9 +2,9 @@
 // The page around the 3D view: tabs on the left, the View and Objects menus, and the panel on the right that opens when something is picked.
 const LAY=(()=>{
   const num=(k,d)=>{const v=+localStorage[k];return Number.isFinite(v)&&v>0?v:d},M=document.querySelector('main'),wide=()=>innerWidth>900,W={l:num('leftW',325),r:num('rightW',300)};
-  const size=(k,v,keep)=>{const room=innerWidth-(k==='l'?(open?W.r:0):W.l)-340;v=Math.round(Math.max(k==='l'?250:260,Math.min(v,k==='l'?520:600,Math.max(260,room))));if(keep){W[k]=v;localStorage[k==='l'?'leftW':'rightW']=v}M.style.setProperty('--'+k+'w',v+'px');const h=$(k==='l'?'#lSize':'#rSize');h.ariaValueNow=String(v);if(typeof view!=='undefined'&&view)view.dirty=true};
+  const size=(k,v,keep)=>{const room=innerWidth-(k==='l'?(open?W.r:0):lopen?W.l:0)-340;v=Math.round(Math.max(k==='l'?250:260,Math.min(v,k==='l'?520:600,Math.max(260,room))));if(keep){W[k]=v;localStorage[k==='l'?'leftW':'rightW']=v}M.style.setProperty('--'+k+'w',v+'px');const h=$(k==='l'?'#lSize':'#rSize');h.ariaValueNow=String(v);if(typeof view!=='undefined'&&view)view.dirty=true};
   // ---- right panel: closed until something is picked. Closed by hand, it opens again with the next pick
-  let open=false,was='';
+  let open=false,was='',lopen=localStorage.leftShut!=='1';const lshow=v=>{lopen=v;M.classList.toggle('lshut',!v);$('#lTab').hidden=v;if(v)delete localStorage.leftShut;else localStorage.leftShut='1';size('l',W.l);size('r',W.r)};
   const show=v=>{open=v;M.classList.toggle('rshut',!v);$('#rTab').hidden=v;$('#rTab').ariaExpanded=String(v);size('l',W.l);size('r',W.r)};
   const what=()=>fit?'fit':typeof objSel!=='undefined'&&objMode?(objSel.length?'o'+objSel.map(i=>i.key).join():objHere().length?'':''):sel?'t'+sel.f+'/'+sel.i:'';
   // after every redraw of the panel: a new pick opens it, letting go of everything closes it
@@ -23,7 +23,7 @@ const LAY=(()=>{
   const marks=()=>{for(const b of twins){const o=document.getElementById(b.dataset.for);b.disabled=o.disabled;if(o.ariaPressed!==null)b.ariaPressed=o.ariaPressed}const on=i=>$('#'+i).ariaPressed==='true';$('#mView').classList.toggle('mark',!on('sTrack')||!on('sBg')||on('orig')||on('seeHit')||on('seeRail')||on('anim')||on('cmp'));$('#mObj').classList.toggle('mark',on('objs'));$('#mid').classList.toggle('riding',on('ride'))};
   const mo=new MutationObserver(marks);for(const i of['sTrack','sBg','anim','orig','seeHit','seeRail','cmp','objs','ride','addObj','impObj','favs','snap'])mo.observe($('#'+i),{attributes:true,attributeFilter:['aria-pressed','disabled']});
   $("#rTab").onclick=()=>{was=what();show(true)};$('#rShut').onclick=()=>{if(fit)return toast('Finish placing the picture first.');show(false);was='';$('#rTab').focus()};drag($('#lSize'),'l');drag($('#rSize'),'r');addEventListener('resize',()=>{size('l',W.l);size('r',W.r)});
-  tab(localStorage.tab);show(false);marks();
+  $('#lShut').onclick=()=>{const f=document.activeElement,inside=$('#left').contains(f)||f===$('#lTab');lshow(!lopen);if(inside)(lopen?$('#lShut'):$('#lTab')).focus()};tab(localStorage.tab);show(false);lshow(lopen);marks();
   // ---- nothing to show yet: the ways in, right where the track will be
   const empty=msg=>{const b=$('#busy');b.hidden=false;b.replaceChildren(el('div',{className:'empty'},el('h2',{textContent:'No game chosen yet'}),el('p',{textContent:msg||'Choose your copy of F-Zero GX to see its tracks here. It is only read, never changed.'}),el('div',{className:'row'},el('button',{type:'button',id:'eGame',className:'p',textContent:'Choose game files…',onclick:()=>settings()}),el('button',{type:'button',id:'eCust',textContent:'Import custom track…',onclick:()=>customDialog()}))))};
-  return{panel,show,tab,empty,marks}})();
+  return{panel,show,tab:(id,f)=>{if(!lopen)lshow(true);tab(id,f)},empty,marks}})();
